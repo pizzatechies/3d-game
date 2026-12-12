@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gridhaven</title>
+<meta name="claude:search" content="Gridhaven is a 3D city-building game you play in the browser. Lay roads, zone homes, shops and industry, power the grid and watch a low-poly toy town grow into a skyline with traffic and smoking chimneys. Balance taxes, pollution and land value in the style of classic city simulators.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+<div id="sky"></div>
+<canvas id="view" aria-label="City view"></canvas>
+
+<header id="bar">
+  <button id="brand" class="brand" title="City menu">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="14" width="7" height="14" rx="1" fill="#3cb75a"/><rect x="12" y="6" width="8" height="22" rx="1" fill="#3b8fe8"/><rect x="22" y="11" width="7" height="17" rx="1" fill="#f0b429"/><rect x="2" y="27" width="28" height="3" rx="1.5" fill="currentColor"/></svg>
+    <span><b id="cityName">Gridhaven</b><small id="rank">Settlement</small></span>
+  </button>
+  <div class="stats">
+    <div class="stat"><small>Funds</small><b id="funds">$0</b><i id="net"></i></div>
+    <div class="stat"><small>Population</small><b id="pop">0</b></div>
+    <div class="stat wide"><small>Jobs</small><b id="jobs">0</b></div>
+    <div class="stat"><small>Date</small><b id="date">Jan, Year 1</b></div>
+    <div class="rci" title="Demand for homes, shops and industry">
+      <div><span id="dR"></span><em>R</em></div>
+      <div><span id="dC"></span><em>C</em></div>
+      <div><span id="dI"></span><em>I</em></div>
+    </div>
+  </div>
+  <div class="speed" role="group" aria-label="Game speed">
+    <button data-speed="0" title="Pause (P)"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+    <button data-speed="1" title="Normal speed"><svg viewBox="0 0 24 24"><path class="f" d="M8 5l11 7-11 7z"/></svg></button>
+    <button data-speed="2" title="Fast"><svg viewBox="0 0 24 24"><path class="f" d="M3 6l9 6-9 6zM12 6l9 6-9 6z"/></svg></button>
+    <button data-speed="3" title="Fastest"><svg viewBox="0 0 24 24"><path class="f" d="M1 7l7 5-7 5zM8.5 7l7 5-7 5zM16 7l7 5-7 5z"/></svg></button>
+  </div>
+  <div class="menu">
+    <button id="undoBtn" title="Undo (Ctrl+Z)"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+    <button data-panel="budget" title="Budget"><svg viewBox="0 0 24 24"><path d="M5 20V11M11 20V5M17 20v-6M2 20h20"/></svg><span>Budget</span></button>
+    <button data-panel="views" title="Map views (V)"><svg viewBox="0 0 24 24"><path d="M12 3 2 8l10 5 10-5z"/><path d="m2 13 10 5 10-5"/></svg><span>Views</span></button>
+    <button id="muteBtn" title="Sound"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7"/><path class="off" d="m16 9 5 6m0-6-5 6"/></svg></button>
+  </div>
+</header>
+
+<nav id="tools" aria-label="Build tools"></nav>
+
+<aside id="panel" hidden>
+  <button class="close" id="panelClose" title="Close (Esc)"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  <div id="panelBody"></div>
+</aside>
+
+<div id="toasts" aria-live="polite"></div>
+<div id="tip"></div>
+<div id="float"></div>
+
+<section id="guide">
+  <h2>Build your first neighbourhood</h2>
+  <ol id="steps"></ol>
+  <p class="keys"><span class="mouse">Right-drag or Q/E to turn · scroll to zoom · WASD or middle-drag to move</span><span class="touch">Two fingers move the map · pinch to zoom · twist to turn</span></p>
+  <button id="guideClose">Got it</button>
+</section>
+
+<div id="loading">Raising the city…</div>
+<script src="build/main.js"></script>
+</body>
+</html>

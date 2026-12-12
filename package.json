@@ -1,0 +1,28 @@
+{
+  "name": "gridhaven",
+  "version": "1.0.0",
+  "description": "A small 3D city-building game in the browser",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "node scripts/build.mjs",
+    "check": "node scripts/sim-check.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pizzatechies/3d-game.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/pizzatechies/3d-game/issues"
+  },
+  "homepage": "https://github.com/pizzatechies/3d-game#readme",
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  },
+  "type": "module"
+}
