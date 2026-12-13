@@ -6,7 +6,9 @@ You can win elections and climb from Mayor to Governor to President. You can als
 
 Homes are detailed houses on landscaped lots: colonial, ranch, craftsman, Cape Cod, modern and Mediterranean. Each has its own driveway, garden, fence and car, and brick, siding, shingles and tile drawn in the shader.
 
-Built with [three.js](https://threejs.org/). All models and materials are made in code, so the game needs no art files. It also comes as an Android app.
+Built by [Pizza Technologies](https://pizzatechnologies.dpdns.org/) with [three.js](https://threejs.org/). All models and materials are made in code, so the game needs no art files. It also comes as an Android app and an iPhone/iPad app.
+
+Gridhaven plays in landscape. The apps lock the screen sideways; in a phone's browser held upright, the game asks you to turn the phone, or offers full screen locked sideways where the browser allows it.
 
 ## Play
 
@@ -144,7 +146,9 @@ When the connection drops, the game keeps going on the last thing it heard from 
 | `src/controls.js`, `input.js`, `tools.js` | Camera, pointer/keyboard handling, build tools |
 | `src/ui.js`, `style.css` | HUD, panels and dialogs |
 | `server/index.mjs` | Static file server and region document store over WebSocket |
-| `public/` | App manifest, icon and offline service worker (copied into `dist/`) |
+| `public/` | App manifest, icons and offline service worker (copied into `dist/`) |
+| `scripts/logo.mjs` | Draws the logo (an isometric city tile) and writes every icon: `public/icon.svg` and PNGs, the page's mark, the Android adaptive and themed icons, the iOS icon |
+| `src/rotate.js` | Asks for landscape in a phone browser held upright |
 | `android/`, `scripts/apk.mjs` | Android app: a full-screen WebView around the built game |
 | `ios/`, `scripts/ipa.mjs` | iPhone/iPad app: a SwiftUI shell with a WebKit view (XcodeGen spec) |
 | `scripts/app-web.mjs`, `apps/fonts/` | Packs the built game with its fonts for both apps |

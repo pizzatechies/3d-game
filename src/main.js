@@ -15,6 +15,7 @@ import { Politics, OFFICES } from './politics.js';
 import { Region } from './region/region.js';
 import { findBackend, parseServer, saveServer, serverBackend, probeServer } from './region/store.js';
 import { personName, townName } from './names.js';
+import { initRotateHint } from './rotate.js';
 
 const SAVE_KEY = 'gridhaven-save-v1';
 const STEP_MS = [Infinity, 260, 110, 45];
@@ -25,6 +26,7 @@ const store = {
 };
 
 // ---------- renderer & scene ----------
+initRotateHint();
 const canvas = document.getElementById('view');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
@@ -411,6 +413,10 @@ findBackend().then((b) => {
     l.rel = 'manifest';
     l.href = 'manifest.webmanifest';
     document.head.appendChild(l);
+    const t = document.createElement('link');
+    t.rel = 'apple-touch-icon';
+    t.href = 'apple-touch-icon.png';
+    document.head.appendChild(t);
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }
   refreshRegion();

@@ -38,6 +38,9 @@ const SKIES = [
 ];
 
 const $ = (id) => document.getElementById(id);
+// the studio credit, with the Pizza Technologies emblem from the page's symbols
+const CREDIT = '<a class="ptCredit" href="https://pizzatechnologies.dpdns.org/" target="_blank" rel="noopener" title="Pizza Technologies">'
+  + '<small>Built by</small><svg class="ptMark" aria-hidden="true"><use href="#ptEmblem"/></svg><span>Pizza<b>Technologies</b></span></a>';
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = (v) => (v < 0 ? '-$' : '$') + Math.abs(Math.round(v)).toLocaleString();
 
@@ -248,7 +251,8 @@ export class UI {
         <li><kbd>O</kbd> office · <kbd>G</kbd> region · <kbd>N</kbd> day/night</li>
         <li>Touch: one finger builds, two fingers move, pinch and twist</li>
       </ul>
-      <div class="btnrow" style="margin-top:12px"><button class="btn" data-act="guide">Show getting started</button></div>`;
+      <div class="btnrow" style="margin-top:12px"><button class="btn" data-act="guide">Show getting started</button></div>
+      <p class="madeBy">${CREDIT}</p>`;
   }
 
   panelClick(e) {
@@ -491,6 +495,7 @@ export class UI {
         <button type="button" data-start="empty" class="${this.foundStart === 'empty' ? 'on' : ''}"><span><b>Empty land</b><small>Start from the first road</small></span></button>
       </div>
       <div class="btnrow">${first ? '' : '<button type="button" class="btn" data-modal="cancel">Cancel</button>'}<button class="btn primary">Found city</button></div>
+      <p class="madeBy">${CREDIT}</p>
     </form>`, 'found');
   }
 
@@ -584,5 +589,18 @@ export class UI {
   hideGuide() { $('guide').hidden = true; try { localStorage.setItem('gridhaven-guide', 'hidden'); } catch { /* ignore */ } }
   guideHidden() { try { return localStorage.getItem('gridhaven-guide') === 'hidden'; } catch { return false; } }
 
-  loaded() { const l = $('loading'); l.classList.add('gone'); setTimeout(() => l.remove(), 600); }
+  // the splash (the studio credit) stays a moment even when the city loads fast; a tap skips it
+  loaded() {
+    const l = $('loading');
+    if (!l) return;
+    let gone = false;
+    const go = () => {
+      if (gone) return;
+      gone = true;
+      l.classList.add('gone');
+      setTimeout(() => l.remove(), 600);
+    };
+    l.addEventListener('click', (e) => { if (!e.target.closest('a')) go(); });
+    setTimeout(go, Math.max(0, 1600 - performance.now()));
+  }
 }

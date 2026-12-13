@@ -17,6 +17,9 @@ const css = await readFile('src/style.css', 'utf8');
 let html = await readFile('index.html', 'utf8');
 html = html.replace('<link rel="stylesheet" href="src/style.css">', () => `<style>\n${css}</style>`);
 html = html.replace('<script src="build/main.js"></script>', () => `<script>${js}</script>`);
+// the favicon goes inline, so it shows wherever the one file is opened
+const icon = await readFile('public/icon.svg', 'utf8');
+html = html.replace('<link rel="icon" href="public/icon.svg" type="image/svg+xml">', () => `<link rel="icon" href="data:image/svg+xml,${encodeURIComponent(icon.trim())}" type="image/svg+xml">`);
 await mkdir('dist', { recursive: true });
 await writeFile('dist/index.html', html);
 // install / offline files for the self-hosted server

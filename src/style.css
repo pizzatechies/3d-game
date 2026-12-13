@@ -180,8 +180,40 @@ button:disabled { opacity: .4; cursor: default; }
 #guide .keys { margin: 10px 0 8px; font-size: 13px; color: var(--muted); }
 #guide button { min-height: 40px; padding: 0 16px; border-radius: 10px; border: 0; background: var(--ink); color: var(--panel); font-weight: 800; }
 
-#loading { position: fixed; inset: 0; display: grid; place-items: center; z-index: 20; font: 600 24px var(--display); color: #1b2331; background: linear-gradient(#8fd0ff, #e6f6ff); transition: opacity .5s; }
+/* the splash: the game's mark while the city loads, and who built it */
+#loading {
+  position: fixed; inset: 0; z-index: 45; display: grid; place-items: center; padding: 20px 20px 84px;
+  background: linear-gradient(#7cc6ff, #e3f5ff); transition: opacity .5s;
+}
 #loading.gone { opacity: 0; pointer-events: none; }
+#loading .splash { display: grid; justify-items: center; gap: 2px; text-align: center; animation: splashIn .7s ease-out both; }
+.splashMark { width: min(36vh, 230px); height: min(36vh, 230px); filter: drop-shadow(0 16px 18px rgba(20, 50, 90, .18)); }
+#loading h1 { margin: 6px 0 0; font: 700 clamp(34px, 8vh, 58px)/1 var(--display); color: #1b2331; letter-spacing: -.01em; }
+#loading p { margin: 4px 0 0; font-weight: 800; color: #3d5a80; }
+#loading .ptCredit { position: absolute; left: 50%; bottom: max(22px, env(safe-area-inset-bottom)); transform: translateX(-50%); animation: splashIn .7s .3s ease-out both; }
+@keyframes splashIn { from { opacity: 0; translate: 0 12px; } }
+
+/* "Built by Pizza Technologies": the studio's emblem and gold wordmark, as on its site */
+.ptCredit {
+  display: inline-flex; align-items: center; gap: 8px; padding: 6px 16px 6px 12px; border-radius: 999px;
+  background: #0b090e; color: #f4efe8; text-decoration: none; white-space: nowrap;
+  font: 600 15px/1 var(--display); letter-spacing: -.01em; box-shadow: 0 6px 18px rgba(11, 9, 14, .28);
+}
+.ptCredit small { font: 800 10.5px/1 var(--font); letter-spacing: .1em; text-transform: uppercase; color: #b8ab9b; }
+.ptCredit .ptMark { width: 30px; height: 30px; flex: none; filter: drop-shadow(0 0 6px rgba(224, 178, 90, .4)); transition: transform .5s cubic-bezier(.34, 1.56, .64, 1); }
+.ptCredit:hover .ptMark { transform: rotate(-14deg) scale(1.08); }
+.ptCredit b {
+  margin-left: 4px; font-weight: 700;
+  background: linear-gradient(120deg, #f8e3a3 0%, #e0b25a 40%, #f3d07e 65%, #b58232 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.ptCredit:focus-visible { outline: 3px solid #e0b25a; outline-offset: 2px; }
+.madeBy { display: flex; justify-content: center; margin: 16px 0 2px; }
+.madeBy .ptCredit { font-size: 13.5px; padding: 4px 13px 4px 9px; gap: 7px; }
+.madeBy .ptCredit .ptMark { width: 24px; height: 24px; }
+.sprites { position: absolute; width: 0; height: 0; overflow: hidden; }
+/* drawn artwork, not line icons: no outline from the icon style above */
+.sprites, .splashMark, .ptMark { stroke: none; }
 
 
 /* ---------- clock, approval, badges ---------- */
@@ -367,6 +399,7 @@ button.stat:hover b { text-decoration: underline; text-decoration-thickness: 2px
   .stat { padding: 0 7px; }
   .stat small { font-size: 11px; }
   .stat b { font-size: 15px; }
+  .stat i { display: none; } /* the monthly change is in the Budget panel */
   .rci, .rci div { height: 30px; }
   .speed { padding: 2px; gap: 2px; }
   .speed button, .menu button { min-width: 34px; height: 34px; padding: 0 5px; }
@@ -389,6 +422,49 @@ button.stat:hover b { text-decoration: underline; text-decoration-thickness: 2px
   #guide p { margin: 6px 0; font-size: 12px; }
 }
 @media (max-height: 560px) and (orientation: landscape) and (max-width: 900px) {
+  /* one row: a phone held sideways has no height to spare for a second */
+  #bar { flex-wrap: nowrap; gap: 5px; padding: 4px 6px; }
   .brand span { display: none; }
+  .brand svg { width: 28px; height: 28px; }
+  .stats { order: 0; flex: 1 1 auto; flex-basis: auto; justify-content: center; min-width: 0; }
   .stat { padding: 0 5px; }
+  .stat small { font-size: 10px; }
+  .stat small.when svg { width: 11px; height: 11px; }
+  .stat b { font-size: 13.5px; }
+  .rci { padding: 0 5px; gap: 3px; }
+  .rci, .rci div { height: 28px; }
+  .rci div { width: 10px; }
+  .rci div::before { top: 9px; }
+  .rci em { font-size: 10px; }
+  .speed { margin-left: 0; }
+  .speed button, .menu button { min-width: 30px; width: 30px; height: 30px; padding: 0; }
+  .speed button svg, .menu button svg { width: 18px; height: 18px; }
+  #panel { left: auto; right: 8px; width: 300px; top: 50px; bottom: 76px; max-height: none; }
+  #toasts { top: 50px; }
+  #guide { left: 8px; right: auto; width: 380px; }
 }
+@media (max-height: 560px) and (orientation: landscape) and (max-width: 700px) {
+  .rci { display: none; }
+  #guide { width: 340px; }
+}
+
+/* ---------- "turn your phone sideways" (phone browsers held upright) ---------- */
+#rotate { display: none; }
+@media (orientation: portrait) and (max-width: 700px) and (pointer: coarse) {
+  #rotate {
+    position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 20px;
+    background: linear-gradient(var(--skyTop), var(--skyBot));
+  }
+}
+#rotate .card {
+  width: min(340px, 100%); padding: 24px 22px 20px; border-radius: 22px; text-align: center;
+  background: var(--panel); border: 1px solid var(--line); box-shadow: var(--shadow);
+}
+#rotate svg { width: 96px; height: 96px; }
+#rotate .phone { fill: none; stroke: var(--muted); stroke-width: 3; }
+#rotate .phone.side { fill: var(--panel2); stroke: var(--accent); animation: turn 2.4s ease-in-out infinite; transform-origin: 32px 34px; }
+#rotate .arrow { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+#rotate h2 { margin: 6px 0 4px; font: 600 24px/1.15 var(--display); }
+#rotate p { margin: 0 0 16px; color: var(--muted); font-weight: 700; }
+#rotate .btnrow { flex-direction: column; }
+@keyframes turn { 0%, 30% { transform: rotate(-90deg); opacity: 0; } 55%, 100% { transform: rotate(0); opacity: 1; } }
