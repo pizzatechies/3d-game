@@ -303,6 +303,9 @@ export class UI {
     } else if (e.target.id === 'joinForm') {
       const inp = $('joinCode');
       this.a.regionJoin(inp ? inp.value : '');
+    } else if (e.target.id === 'serverForm') {
+      const inp = $('serverAddr');
+      this.a.setServer(inp ? inp.value : '');
     }
   }
 
@@ -442,7 +445,7 @@ export class UI {
     let h;
     if (rg.mode === 'online') {
       h = `<div class="code"><span>Region code</span><b id="rgCode">${esc(rg.code)}</b><button class="mini" data-act="rg-copy" title="Copy code"><svg viewBox="0 0 24 24">${SVG.copy}</svg>Copy</button></div>
-        <p class="hint">${rg.backend?.kind === 'artifact' ? 'Friends open this game from the same shared link, go to Region and join with this code. Share it with them as Contributor or Editor so they can take part.' : 'Friends open this same server address, go to Region and join with this code.'}</p>
+        <p class="hint">${rg.backend?.kind === 'artifact' ? 'Friends open this game from the same shared link, go to Region and join with this code. Share it with them as Contributor or Editor so they can take part.' : rg.backend?.remote ? `Friends connect to the same server (${esc(rg.backend.remote)}), go to Region and join with this code.` : 'Friends open this same server address, go to Region and join with this code.'}</p>
         ${rg.status === 'readonly' ? '<p class="callout warn">You can watch this region but not take part: ask the owner to give you Contributor or Editor access.</p>' : ''}
         ${this.confirmLeave ? '<div class="callout warn"><b>Leave this region?</b><span>Your highways and power deals in it end.</span><div class="btnrow"><button class="btn" data-act="rg-leave">Stay</button><button class="btn primary" data-act="rg-leave-yes">Leave</button></div></div>' : '<div class="btnrow"><button class="btn" data-act="rg-leave">Leave region</button></div>'}`;
     } else {
@@ -450,7 +453,9 @@ export class UI {
       h = `<p class="hint">Play with friends: create an online region and share its code, or join theirs. Your city keeps working offline and syncs when you are back.</p>
         <div class="btnrow"><button class="btn primary" data-act="rg-create" ${can ? '' : 'disabled'}>Create online region</button></div>
         <form id="joinForm" class="joinrow"><input id="joinCode" maxlength="40" placeholder="Code, e.g. MAPLE-RIVER-482" autocomplete="off" ${can ? '' : 'disabled'}><button class="btn" ${can ? '' : 'disabled'}>Join</button></form>
-        ${can ? '' : `<p class="hint">${rg.backendKnown ? 'Online play needs the game opened from its shared Claude link, or from the Gridhaven server (npm start).' : 'Looking for the online service…'}</p>`}`;
+        ${can ? '' : `<p class="hint">${rg.backendKnown ? (this.a.canPickServer() ? 'To play online, connect to a Gridhaven server below.' : 'Online play needs the game opened from its shared Claude link, or from the Gridhaven server (npm start).') : 'Looking for the online service…'}</p>`}
+        ${rg.backendKnown && this.a.canPickServer() && (!rg.backend || rg.backend.remote) ? `<form id="serverForm" class="joinrow"><input id="serverAddr" maxlength="200" placeholder="Server, e.g. my-gridhaven.onrender.com" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(rg.backend?.remote || '')}"><button class="btn">${rg.backend ? 'Change' : 'Connect'}</button></form>
+        <p class="hint">${rg.backend ? `Server: ${esc(rg.backend.remote)}. Clear the box and press Change to play offline only.` : 'Run your own with npm start, or use one a friend shares.'}</p>` : ''}`;
     }
     $('rgHead').innerHTML = h;
   }

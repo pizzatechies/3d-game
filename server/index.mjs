@@ -174,7 +174,8 @@ const TYPES = {
 const server = createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   if (url.pathname === '/api/health') {
-    res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+    // the Android app and other copies of the game check the server from their own origin
+    res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store', 'access-control-allow-origin': '*' });
     res.end(JSON.stringify({ ok: true, regions: new Set([...docs.keys()].map(regionOf)).size }));
     return;
   }

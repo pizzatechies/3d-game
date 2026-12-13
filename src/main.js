@@ -13,7 +13,7 @@ import { Sound } from './sound.js';
 import { DayNight } from './daynight.js';
 import { Politics, OFFICES } from './politics.js';
 import { Region } from './region/region.js';
-import { findBackend } from './region/store.js';
+import { findBackend, parseServer, saveServer, serverBackend, probeServer } from './region/store.js';
 import { personName, townName } from './names.js';
 
 const SAVE_KEY = 'gridhaven-save-v1';
@@ -167,6 +167,28 @@ const actions = {
   },
   regionJoin: (code) => {
     if (region.join(code)) { ui.toast(`Joined region ${region.code}.`, 'good'); sound.play('rank'); } else ui.toast('That code does not look right.', 'warn');
+    ui.renderRegion(true);
+  },
+  // a server picked by address: offered where the page has no server of its own
+  canPickServer: () => location.protocol === 'file:' || !!window.GRIDHAVEN_APP || !!region.backend?.remote,
+  setServer: async (addr) => {
+    if (region.mode === 'online') { ui.toast('Leave your region before changing server.', 'warn'); return; }
+    const t = String(addr || '').trim();
+    if (!t) {
+      saveServer('');
+      region.setBackend(null);
+      ui.toast('Playing offline. Computer towns are your neighbours.', 'info');
+      ui.renderRegion(true);
+      return;
+    }
+    const srv = parseServer(t);
+    if (!srv) { ui.toast('That server address does not look right.', 'warn'); return; }
+    ui.toast(`Checking ${srv.label}…`, 'info', 2500);
+    if (!(await probeServer(srv))) { ui.toast(`No Gridhaven server answered at ${srv.label}.`, 'warn', 5000); return; }
+    saveServer(srv.label);
+    region.setBackend(serverBackend(srv));
+    ui.toast(`Connected to ${srv.label}. Create a region or join a friend's.`, 'good', 5000);
+    sound.play('rank');
     ui.renderRegion(true);
   },
   regionLeave: () => { region.leave(); ui.toast('You left the region. Computer towns are your neighbours again.', 'info'); ui.renderRegion(true); },
@@ -372,9 +394,19 @@ else if (world.mayor === 'Mayor') ui.toast('New: give your mayor a name in the c
 if (!ui.guideHidden()) ui.showGuide(); else ui.hideGuide();
 document.addEventListener('visibilitychange', () => { if (document.hidden && world) save(false); });
 
+// Android back button (see android/): close what is open, else let the app exit.
+window.gridhavenBack = () => {
+  if (ui.modalOpen()) return true;
+  if (tools.drag) { tools.cancel(); return true; }
+  if (ui.panel) { ui.closePanel(); return true; }
+  if (tools.tool.id !== 'inspect') { setTool('inspect'); return true; }
+  save(false);
+  return false;
+};
+
 findBackend().then((b) => {
   region.setBackend(b);
-  if (b && b.kind === 'server' && 'serviceWorker' in navigator && window.top === window) {
+  if (b && b.kind === 'server' && !b.remote && 'serviceWorker' in navigator && window.top === window) {
     const l = document.createElement('link');
     l.rel = 'manifest';
     l.href = 'manifest.webmanifest';

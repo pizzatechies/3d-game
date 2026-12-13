@@ -261,6 +261,39 @@ export class SocketStore extends BaseStore {
 
 // Find the online backend this copy of the game can use, if any.
 // Resolves { kind, make() } or null.
+// A Gridhaven server picked by address (the Android app has no page server
+// of its own). Accepts host[:port], http(s):// or ws(s):// forms.
+const SERVER_KEY = 'gridhaven-server';
+export function savedServer() { try { return localStorage.getItem(SERVER_KEY) || ''; } catch { return ''; } }
+export function saveServer(addr) { try { if (addr) localStorage.setItem(SERVER_KEY, addr); else localStorage.removeItem(SERVER_KEY); } catch { /* private mode */ } }
+
+export function parseServer(input) {
+  let t = String(input || '').trim();
+  if (!t) return null;
+  if (!/^[a-z]+:\/\//i.test(t)) t = (/^(localhost|\d+\.\d+\.\d+\.\d+)(:\d+)?(\/|$)/i.test(t) ? 'http://' : 'https://') + t;
+  let u;
+  try { u = new URL(t); } catch { return null; }
+  const secure = u.protocol === 'https:' || u.protocol === 'wss:';
+  if (!['http:', 'https:', 'ws:', 'wss:'].includes(u.protocol) || !u.hostname) return null;
+  const host = u.host;
+  return { label: `${secure ? 'https' : 'http'}://${host}`, http: `${secure ? 'https' : 'http'}://${host}`, ws: `${secure ? 'wss' : 'ws'}://${host}/ws` };
+}
+
+export function serverBackend(srv) {
+  return { kind: 'server', remote: srv.label, make: () => new SocketStore(srv.ws) };
+}
+
+// Is a Gridhaven server answering at this address?
+export function probeServer(srv, ms = 5000) {
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = (v) => { if (!done) { done = true; resolve(v); } };
+    fetch(`${srv.http}/api/health`, { cache: 'no-store', mode: 'cors' })
+      .then((r) => (r.ok ? r.json() : null)).then((j) => finish(!!(j && j.ok))).catch(() => finish(false));
+    setTimeout(() => finish(false), ms);
+  });
+}
+
 export async function findBackend() {
   // the artifact runtime may attach window.claude a moment after the page starts
   for (let k = 0; k < 20 && !window.claude && location.protocol !== 'file:'; k++) await new Promise((r) => setTimeout(r, 100));
@@ -271,6 +304,8 @@ export async function findBackend() {
     } catch { /* not available */ }
     return null;
   }
+  const saved = parseServer(savedServer());
+  if (saved) return serverBackend(saved); // the socket keeps retrying while offline
   if (location.protocol === 'http:' || location.protocol === 'https:') {
     const url = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`;
     const ok = await new Promise((resolve) => {

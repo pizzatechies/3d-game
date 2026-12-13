@@ -4,7 +4,9 @@ A small 3D city-building game that runs in the browser. You name your city and i
 
 You can win elections and climb from Mayor to Governor to President. You can also link your city by highway to your friends' cities in a shared region, and trade power and commuters with them. Everything works offline as well.
 
-Built with [three.js](https://threejs.org/). All models are made in code, so the game needs no art files.
+Homes are detailed houses on landscaped lots: colonial, ranch, craftsman, Cape Cod, modern and Mediterranean. Each has its own driveway, garden, fence and car, and brick, siding, shingles and tile drawn in the shader.
+
+Built with [three.js](https://threejs.org/). All models and materials are made in code, so the game needs no art files. It also comes as an Android app.
 
 ## Play
 
@@ -19,6 +21,18 @@ Other ways to run it:
 
 - `npm run dev` gives a dev server with live rebuilds at http://localhost:8000. Regions are offline-only there.
 - `npm run build` writes a single self-contained `dist/index.html`. It works from any web host or straight from disk, with offline regions.
+
+### Android app
+
+`npm run apk` builds `dist/gridhaven.apk`, a full-screen app that plays offline. Copy it to a phone and open it to install it. Android asks you to allow installs from that source the first time.
+
+It needs a JDK (17 or newer) and the Android SDK: set `ANDROID_HOME`, or put `sdk.dir=...` in `android/local.properties`. Gradle comes from the wrapper in `android/`.
+
+- The first release build makes a signing key in `android/keystore/`, which git ignores. Keep it. An update installs over the old app only if it is signed with the same key.
+- `npm run apk -- debug` builds `dist/gridhaven-debug.apk` instead, signed with your debug key.
+- To play online, open **Region** in the app and enter the address of a Gridhaven server (yours from `npm start`, or a hosted one). On the same Wi-Fi, a PC's address such as `192.168.1.20:8080` works.
+- The Android back button closes the open panel or tool. Pressed twice on the map, it leaves the game, which saves first.
+- The Android project is in `android/`; you can also open it in Android Studio.
 
 ## How it plays
 
@@ -81,7 +95,7 @@ When the connection drops, the game keeps going on the last thing it heard from 
 
 **Where online regions live:**
 
-- **Self-hosted:** run `npm start` and share the server address. The server keeps regions in `server/data.json`; set `DATA_FILE` to put it somewhere else. Anyone who knows a region code can join it, so share codes like an invitation. Served this way, the game can also be installed as an app and opened with no connection.
+- **Self-hosted:** run `npm start` and share the server address. Players of the Android app enter that address in the Region panel. The server keeps regions in `server/data.json`; set `DATA_FILE` to put it somewhere else. Anyone who knows a region code can join it, so share codes like an invitation. Served this way, the game can also be installed as an app and opened with no connection.
 - **Claude artifact:** the published game page uses the artifact's shared storage. Friends open the same link. They need Contributor or Editor access to take part; with view-only access they can watch but not play.
 
 ## Controls
@@ -112,7 +126,9 @@ When the connection drops, the game keeps going on the last thing it heard from 
 | `src/daynight.js` | Sun and moon, sky colours, stars, and the night-light shader patch |
 | `src/names.js` | Random town, person and region-code names |
 | `src/starter.js` | Builds the starter town and lets it grow for a while |
-| `src/render/models.js` | Procedural low-poly buildings, trees, cars, lamps, Capitol |
+| `src/render/models.js` | Procedural buildings, trees, cars, lamps, Capitol |
+| `src/render/houses.js` | The six house styles and their lots, each with a light version for distant views |
+| `src/render/kit.js`, `surfaces.js` | Geometry kit with material tags; shader patterns for brick, siding, shingles, windows, lawn... |
 | `src/render/view.js` | Keeps the 3D scene in step with the world |
 | `src/render/neighbors.js` | Neighbour cities as floating islands with highways and labels |
 | `src/render/traffic.js`, `smoke.js` | Cars and chimney smoke |
@@ -120,6 +136,7 @@ When the connection drops, the game keeps going on the last thing it heard from 
 | `src/ui.js`, `style.css` | HUD, panels and dialogs |
 | `server/index.mjs` | Static file server and region document store over WebSocket |
 | `public/` | App manifest, icon and offline service worker (copied into `dist/`) |
+| `android/`, `scripts/apk.mjs` | Android app: a full-screen WebView around the built game, with bundled fonts |
 
 Checks:
 

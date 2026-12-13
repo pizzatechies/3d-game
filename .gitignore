@@ -3,3 +3,10 @@ build/
 dist/
 server/data.json
 server/data.json.tmp
+# Android build (see scripts/apk.mjs)
+android/.gradle/
+android/build/
+android/app/build/
+android/app/src/main/assets/www/
+android/local.properties
+android/keystore/

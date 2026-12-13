@@ -351,3 +351,44 @@ button.stat:hover b { text-decoration: underline; text-decoration-thickness: 2px
 @media (prefers-reduced-motion: reduce) {
   *, *::before { animation: none !important; transition: none !important; }
 }
+
+/* server address (Android app): keep its case */
+#serverAddr { text-transform: none; font-size: 14px; }
+#serverAddr::placeholder { text-transform: none; }
+
+/* ---------- phones held sideways (and other short screens) ---------- */
+@media (max-height: 560px) and (orientation: landscape) {
+  #bar { gap: 6px; padding: 4px 8px; }
+  .brand { padding: 2px 4px; gap: 7px; }
+  .brand small { display: none; }
+  .brand b { font-size: 16px; max-width: 8em; }
+  .brand svg { width: 26px; height: 26px; }
+  .stats { gap: 0; min-width: 0; }
+  .stat { padding: 0 7px; }
+  .stat small { font-size: 11px; }
+  .stat b { font-size: 15px; }
+  .rci, .rci div { height: 30px; }
+  .speed { padding: 2px; gap: 2px; }
+  .speed button, .menu button { min-width: 34px; height: 34px; padding: 0 5px; }
+  .menu { gap: 3px; }
+  .menu #muteBtn { display: none; }
+  #panel { top: 52px; bottom: 80px; max-height: none; width: 300px; padding: 14px 14px 12px; }
+  #panel h3 { font-size: 20px; }
+  #toasts { top: 52px; }
+  .toast { padding: 7px 12px; }
+  #tools { bottom: 6px; padding: 4px; }
+  #tools button { width: 60px; height: 52px; gap: 1px; }
+  #tools button svg { width: 20px; height: 20px; }
+  #tools button b, #tools button small { font-size: 12px; }
+  #guide { bottom: 72px; width: 380px; max-height: calc(100vh - 130px); padding: 10px 14px; overflow-y: auto; }
+  #guide button { min-height: 34px; }
+  #guide h2 { font-size: 16px; margin-bottom: 6px; }
+  #guide ol { gap: 3px; }
+  #guide li { font-size: 12.5px; }
+  #guide li::before { width: 18px; height: 18px; font-size: 11px; }
+  #guide p { margin: 6px 0; font-size: 12px; }
+}
+@media (max-height: 560px) and (orientation: landscape) and (max-width: 900px) {
+  .brand span { display: none; }
+  .stat { padding: 0 5px; }
+}

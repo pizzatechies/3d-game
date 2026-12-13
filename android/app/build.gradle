@@ -1,0 +1,46 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Version comes from the game's package.json (1.2.3 -> versionCode 10203).
+def pkg = new groovy.json.JsonSlurper().parse(rootProject.file('../package.json'))
+def parts = pkg.version.tokenize('.').collect { it.replaceAll(/\D.*/, '') as int }
+def keyProps = rootProject.file('keystore/keystore.properties')
+
+android {
+    namespace 'app.gridhaven'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'app.gridhaven'
+        minSdk 24
+        targetSdk 35
+        versionCode parts[0] * 10000 + parts[1] * 100 + parts[2]
+        versionName pkg.version
+    }
+
+    signingConfigs {
+        release {
+            if (keyProps.exists()) {
+                def p = new Properties()
+                keyProps.withInputStream { p.load(it) }
+                storeFile rootProject.file("keystore/${p.storeFile}")
+                storePassword p.storePassword
+                keyAlias p.keyAlias
+                keyPassword p.keyPassword
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig keyProps.exists() ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
