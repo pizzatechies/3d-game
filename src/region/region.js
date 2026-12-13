@@ -84,6 +84,7 @@ export class Region {
     this.w = world;
     if (!world.region || typeof world.region !== 'object') world.region = {};
     const r = world.region;
+    this.r = r;
     if (!idOk(r.id)) r.id = randomId();
     r.mode = r.mode === 'online' && r.code ? 'online' : 'solo';
     r.links = Array.isArray(r.links) ? r.links.filter(idOk) : [];
@@ -94,7 +95,6 @@ export class Region {
     r.endorse = idOk(r.endorse) ? r.endorse : null;
     if (!Array.isArray(r.ai) || !r.ai.length) this.seedAI();
     if (r.aiGovernor === undefined) r.aiGovernor = this.strongestAI()?.id || null;
-    this.r = r;
     this.live = { cities: new Map(), links: [], deals: [], chat: [], governor: null, govLoaded: false };
     if (r.mode === 'online') {
       this.loadCache();
@@ -133,6 +133,7 @@ export class Region {
         growth: 0.006 + rand() * 0.012, approval: Math.round(45 + rand() * 25),
         cap: Math.round(pop * 0.33 * (0.8 + rand() * 0.7) / 90) * 90 + 180,
         jobsRatio: 0.8 + rand() * 0.45, friend: 0, gaveAt: -99, milestone: 0,
+        limit: Math.round(6000 + rand() * 22000 * (k + 1) * 0.5),
       };
     });
   }
@@ -591,12 +592,15 @@ export class Region {
     const r = this.r, w = this.w, s = w.stats, rand = Math.random;
     const now = this.monthIndex();
     for (const t of r.ai) {
-      t.pop = Math.round(t.pop * (1 + t.growth * (0.3 + rand() * 1.3)) + rand() * 5);
-      t.growth = clamp(t.growth + (rand() - 0.5) * 0.002, 0.002, 0.02) * (t.pop > 30000 ? 0.995 : 1);
+      if (!t.limit) t.limit = 15000;
+      const room = Math.max(0.05, 1 - t.pop / t.limit);
+      t.pop = Math.round(t.pop * (1 + t.growth * room * (0.3 + rand() * 1.3)) + rand() * 5);
+      t.growth = clamp(t.growth + (rand() - 0.5) * 0.002, 0.002, 0.016);
+      if (t.pop > t.limit * 0.9 && rand() < 0.02) t.limit = Math.round(t.limit * 1.25); // a new district opens
       t.approval = Math.round(clamp(t.approval + (rand() - 0.5) * 5, 35, 82));
       t.jobsRatio = clamp(t.jobsRatio + (rand() - 0.5) * 0.04, 0.75, 1.3);
       const use = Math.round(t.pop * 0.33);
-      if (t.cap < use * 1.02 && rand() < 0.1) t.cap += 270 + Math.floor(rand() * 3) * 180;
+      if (t.cap < use * 1.02 && rand() < 0.3) t.cap += Math.max(270, Math.round((use - t.cap) * 0.6 / 90) * 90) + Math.floor(rand() * 3) * 180;
       const ms = MILESTONES.filter((m) => t.pop >= m).length;
       if (ms > (t.milestone || 0)) { t.milestone = ms; this.news(`${t.name} reached ${MILESTONES[ms - 1].toLocaleString()} people.`); }
       // friendship grows a little with each month of trade

@@ -121,7 +121,7 @@ export class Neighbors {
     // skyline: denser and taller with population
     const rnd = hashStr(String(c.id));
     const pop = Math.max(0, c.pop || 0);
-    const count = Math.max(4, Math.min(64, Math.round(Math.sqrt(pop) / 1.9)));
+    const count = Math.max(5, Math.min(64, Math.round(Math.sqrt(pop) / 1.3)));
     const tall = Math.min(1, pop / 30000);
     const cells = [];
     for (let bx = 0; bx < 4; bx++) for (let bz = 0; bz < 4; bz++) for (let u = 0; u < 2; u++) for (let v = 0; v < 2; v++) {
@@ -133,7 +133,7 @@ export class Neighbors {
     for (let k = 0; k < count && k < cells.length; k++) {
       const cell = cells[k];
       const centre = 1 - Math.min(1, cell.d / 14);
-      const h = 0.35 + rnd() * 0.5 + centre * (0.4 + tall * 4.2) * (0.5 + rnd());
+      const h = 0.45 + rnd() * 0.6 + centre * (0.6 + tall * 5) * (0.5 + rnd());
       const w = 1.25 + rnd() * 0.35;
       q.setFromAxisAngle(Y, 0);
       m4.compose(p.set(cx + cell.x, 0, cz + cell.z), q, s.set(w, h, w));

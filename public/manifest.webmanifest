@@ -1,0 +1,12 @@
+{
+  "name": "Gridhaven",
+  "short_name": "Gridhaven",
+  "description": "A 3D city-building game. Plays offline; link cities with friends online.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#8fd0ff",
+  "theme_color": "#3b8fe8",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

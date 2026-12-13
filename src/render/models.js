@@ -555,8 +555,8 @@ function capitol() {
 function islandBlock() {
   const k = new Kit();
   k.box(1, 1, 1, 0, 0, 0, '#ffffff');
-  k.box(1.02, 0.06, 1.02, 0, 0.55, 0, '#9fd0ee');
-  k.box(1.02, 0.06, 1.02, 0, 0.25, 0, '#9fd0ee');
+  for (let y = 0.1; y < 0.9; y += 0.15) k.box(1.02, 0.07, 1.02, 0, y, 0, '#9fd0ee');
+  k.box(1.04, 0.03, 1.04, 0, 1, 0, '#c9c4ba');
   return { geo: k.build() };
 }
 

@@ -219,11 +219,16 @@ function pauseForModal() {
   setSpeed(0);
 }
 
+// Redraw the neighbours and the Region panel. Monthly number changes are
+// "soft" and drawn at most every few seconds; actions redraw at once.
 let regionTimer = 0;
-function refreshRegion() {
+let lastSoft = 0;
+function refreshRegion(soft = false) {
+  if (soft && performance.now() - lastSoft < 2500) { updateBadge(); return; }
   if (regionTimer) return;
   regionTimer = requestAnimationFrame(() => {
     regionTimer = 0;
+    lastSoft = performance.now();
     view.neighbors.setCities(region.viewList());
     ui.refreshPanel('region');
     updateBadge();
@@ -274,7 +279,7 @@ function attach(w) {
     region.on((what) => {
       if (what === 'chat-new' && ui.panel !== 'region') { unreadChat = true; sound.play('click'); }
       if (what === 'status' || what === 'backend' || what === 'mode') ui.refreshPanel('region');
-      refreshRegion();
+      refreshRegion(what === 'month' || what === 'cities');
     });
   } else region.attach(w);
   politics = new Politics(w, region);
@@ -296,7 +301,7 @@ function attach(w) {
       if (w.month === 0) save(false);
       if (w.stats.pop >= 3000) markGuide('grow');
       ui.refreshPanel('office');
-      refreshRegion();
+      refreshRegion(true);
     } else if (type === 'politics') onPolitics(data);
     else if (type === 'edit') {
       const l = data.label;
@@ -363,6 +368,7 @@ if (firstRun) {
   pauseForModal();
   ui.showFound(true, { city: townName(Math.random), mayor: personName(Math.random), town: true });
 }
+else if (world.mayor === 'Mayor') ui.toast('New: give your mayor a name in the city menu (top left), then win elections in Office.', 'info', 7000);
 if (!ui.guideHidden()) ui.showGuide(); else ui.hideGuide();
 document.addEventListener('visibilitychange', () => { if (document.hidden && world) save(false); });
 

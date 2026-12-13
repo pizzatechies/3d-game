@@ -1,7 +1,7 @@
 // Bundles the game into one self-contained dist/index.html
 // (works from a web server or straight from disk).
 import * as esbuild from 'esbuild';
-import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, copyFile, readdir } from 'node:fs/promises';
 
 const result = await esbuild.build({
   entryPoints: ['src/main.js'],
@@ -19,4 +19,6 @@ html = html.replace('<link rel="stylesheet" href="src/style.css">', () => `<styl
 html = html.replace('<script src="build/main.js"></script>', () => `<script>${js}</script>`);
 await mkdir('dist', { recursive: true });
 await writeFile('dist/index.html', html);
+// install / offline files for the self-hosted server
+for (const f of await readdir('public')) await copyFile(`public/${f}`, `dist/${f}`);
 console.log(`dist/index.html  ${(html.length / 1024).toFixed(0)} KB`);

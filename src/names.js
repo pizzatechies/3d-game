@@ -9,7 +9,12 @@ const pick = (arr, r = Math.random) => arr[Math.floor(r() * arr.length) % arr.le
 
 export const personName = (r) => `${pick(FIRST, r)} ${pick(LAST, r)}`;
 export const townName = (r) => pick(TOWN_A, r) + pick(TOWN_B, r);
-export const regionCode = () => `${pick(CODE_A)}-${pick(CODE_A)}-${100 + Math.floor(Math.random() * 900)}`;
+export const regionCode = () => {
+  const a = pick(CODE_A);
+  let b = pick(CODE_A);
+  while (b === a) b = pick(CODE_A);
+  return `${a}-${b}-${100 + Math.floor(Math.random() * 900)}`;
+};
 export const randomId = () => {
   const a = new Uint8Array(9);
   (globalThis.crypto || { getRandomValues: (x) => x.map(() => Math.random() * 256) }).getRandomValues(a);

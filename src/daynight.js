@@ -88,8 +88,8 @@ export class DayNight {
     const night = h >= 12 ? smooth(17.8, 19.6, h) : 1 - smooth(5.2, 6.8, h);
     glowUniforms.uNight.value = night;
     // fewer lights late at night
-    const late = h < 12 ? 1 - smooth(0.5, 4.5, h) * 0.45 : 1;
-    glowUniforms.uLit.value = 0.82 * late;
+    const late = h < 12 ? 1 - smooth(0.0, 4.0, h) * 0.5 : 1 - smooth(21.5, 24, h) * 0.2;
+    glowUniforms.uLit.value = 0.6 * late;
     this.night = night;
     this.stars.material.opacity = Math.max(0, night - 0.15);
     this.stars.visible = night > 0.16;
@@ -141,11 +141,13 @@ export function addNightGlow(material) {
       .replace('#include <common>', `#include <common>
 attribute float glow;
 varying float vGlowType;
-varying float vObjY;
+varying vec3 vObjPos;
+varying vec3 vObjN;
 varying vec2 vInstXZ;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 vGlowType = glow;
-vObjY = position.y;
+vObjPos = position;
+vObjN = objectNormal;
 #ifdef USE_INSTANCING
 vInstXZ = instanceMatrix[3].xz;
 #else
@@ -156,16 +158,30 @@ vInstXZ = modelMatrix[3].xz;
 uniform float uNight;
 uniform float uLit;
 varying float vGlowType;
-varying float vObjY;
-varying vec2 vInstXZ;`)
+varying vec3 vObjPos;
+varying vec3 vObjN;
+varying vec2 vInstXZ;
+float nightHash(vec3 p3) {
+  p3 = fract(p3 * 0.1031);
+  p3 += dot(p3, p3.zyx + 31.32);
+  return fract((p3.x + p3.y) * p3.z);
+}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 if (uNight > 0.001 && vGlowType > 0.5) {
-  float fl = floor(vObjY / 0.15);
-  float hsh = fract(sin(dot(vInstXZ * 3.7 + vec2(fl * 1.7, fl * 3.1), vec2(12.9898, 78.233))) * 43758.5453);
-  float win = step(vGlowType, 1.5) * step(hsh, uLit);
+  // one random on/off per window: building position + window cell
+  vec2 inst = floor(vInstXZ * 2.0 + 0.5);
+  // cells run along the face, so the face's own plane never splits a window
+  bool sideX = abs(vObjN.x) > 0.5;
+  float along = sideX ? vObjPos.z : vObjPos.x;
+  float face = sideX ? sign(vObjN.x) : 2.0 + sign(vObjN.z);
+  vec3 cell = vec3(floor(along * 6.0 + 0.5), floor(vObjPos.y / 0.15 + 0.5), face);
+  float hsh = nightHash(cell + vec3(inst.x * 17.0, inst.y * 5.0, inst.x + inst.y * 31.0) + 0.37);
+  float warm = nightHash(cell.yzx + vec3(inst, 3.1));
+  float win = step(vGlowType, 1.5) * step(hsh, uLit) * step(abs(vObjN.y), 0.5);
   float lamp = step(1.5, vGlowType) * step(vGlowType, 2.5);
   float tail = step(2.5, vGlowType);
-  totalEmissiveRadiance += uNight * (win * vec3(1.0, 0.72, 0.36) * 0.95 + lamp * vec3(1.0, 0.9, 0.66) * 1.4 + tail * vec3(1.0, 0.12, 0.08));
+  vec3 winCol = mix(vec3(1.0, 0.62, 0.26), vec3(0.85, 0.9, 1.0), step(0.85, warm)) * (0.55 + 0.3 * warm);
+  totalEmissiveRadiance += uNight * (win * winCol + lamp * vec3(1.0, 0.88, 0.6) * 1.4 + tail * vec3(1.0, 0.12, 0.08));
 }`);
   };
   material.customProgramCacheKey = () => 'night-glow';

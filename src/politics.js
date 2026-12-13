@@ -32,6 +32,7 @@ const PLATFORMS = {
   value: 'promises nicer neighbourhoods',
   debt: 'promises to balance the books',
   growth: 'promises a growing city',
+  services: 'promises more parks and schools',
   none: 'promises a fresh start',
 };
 
@@ -70,14 +71,26 @@ export class Politics {
   // ----- approval -----
   measure() {
     const w = this.w, s = w.stats;
-    let homes = 0, smog = 0, value = 0, built = 0, dark = 0, capitol = false;
+    let homes = 0, smog = 0, value = 0, built = 0, dark = 0, capitol = false, served = 0;
+    const amen = [];
+    for (let i = 0; i < N * N; i++) {
+      const t = w.type[i];
+      if (t === T.SVC && w.anchor[i] === i && (w.svc[i] === S.PARK || w.svc[i] === S.SCHOOL || w.svc[i] === S.CAPITOL)) {
+        amen.push([i % N, (i / N) | 0, w.svc[i] === S.PARK ? 5 : 9]);
+        if (w.svc[i] === S.CAPITOL) capitol = true;
+      }
+    }
     for (let i = 0; i < N * N; i++) {
       const t = w.type[i];
       if (t === T.ZONE && w.level[i] > 0) {
         built++;
         if (!w.powered[i]) dark++;
-        if (w.zone[i] === Z.R) { homes++; smog += w.smog[i]; value += w.value[i]; }
-      } else if (t === T.SVC && w.svc[i] === S.CAPITOL) capitol = true;
+        if (w.zone[i] === Z.R) {
+          homes++; smog += w.smog[i]; value += w.value[i];
+          const x = i % N, z = (i / N) | 0;
+          if (amen.some(([ax, az, r]) => Math.abs(ax - x) <= r && Math.abs(az - z) <= r)) served++;
+        }
+      }
     }
     const workers = s.pop * 0.5;
     const jobs = s.jobs + (w.ext.commuteJobs || 0);
@@ -90,6 +103,7 @@ export class Politics {
       smog: homes ? smog / homes : 0,
       value: homes ? value / homes : 40,
       growing: h.length > 3 && s.pop > past * 1.01 && s.pop > 30,
+      services: homes ? served / homes : 0,
       capitol,
     };
   }
@@ -103,13 +117,15 @@ export class Politics {
     add('jobs', 'Unemployment', -60 * m.unemp);
     add('power', 'Power cuts', -50 * m.darkShare);
     add('smog', 'Pollution at home', -0.5 * m.smog);
-    add('value', m.value >= 40 ? 'Nice neighbourhoods' : 'Run-down homes', (m.value - 40) * 0.35);
+    add('value', m.value >= 35 ? 'Nice neighbourhoods' : 'Run-down homes', (m.value - 35) * 0.4);
+    add('services', 'Parks and schools', m.services * 8);
     if (w.funds < 0) add('debt', 'City in debt', -15);
     else if (w.lastBudget.net < 0 && w.history.length) add('debt', 'Losing money', -4);
+    else if (w.history.length) add('budget', 'Healthy budget', 3);
     if (m.growing) add('growth', 'Growing city', 4);
     if (m.capitol) add('capitol', 'The Capitol', 5);
     if (p.office !== 'mayor') add('office', 'Prestige of office', 3);
-    const target = clamp(55 + d.reduce((a, x) => a + x.v, 0), 5, 95);
+    const target = clamp(50 + d.reduce((a, x) => a + x.v, 0), 5, 95);
     p.approval = clamp(p.approval + (target - p.approval) * 0.3, 1, 99);
     d.sort((a, b) => a.v - b.v);
     p.drivers = d;
@@ -204,8 +220,8 @@ export class Politics {
 
   voteShare(office, type) {
     const p = this.p;
-    const noise = (Math.random() - 0.5) * 8;
-    if (type === 'reelect' && office === 'mayor') return clamp(25 + p.approval / 2 + noise, 3, 97);
+    const noise = (Math.random() - 0.5) * 6;
+    if (type === 'reelect' && office === 'mayor') return clamp(20 + p.approval * 0.6 + noise, 3, 97);
     const me = this.myScore(office);
     const rival = Math.max(1, this.rivalFor(office).score);
     const tilt = type === 'reelect' ? 3 : 0; // incumbents get a small edge

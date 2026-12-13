@@ -80,6 +80,13 @@ export class UI {
     $('modal').addEventListener('click', (e) => this.modalClick(e));
     $('modal').addEventListener('submit', (e) => { e.preventDefault(); this.modalSubmit(); });
     $('approvalStat').addEventListener('click', () => this.togglePanel('office'));
+    // never swap panel contents under a pressed pointer
+    $('panel').addEventListener('pointerdown', () => { this.pdown = true; });
+    window.addEventListener('pointerup', () => {
+      if (!this.pdown) return;
+      this.pdown = false;
+      if (this.rgPending) setTimeout(() => { this.rgPending = false; this.refreshPanel('region'); }, 0);
+    });
   }
 
   setTool(id, hint) {
@@ -335,7 +342,7 @@ export class UI {
     const career = p.career.slice().reverse().map((e) => `<li><small>Y${e.year}</small>${esc(e.text)}</li>`).join('');
     $('panelBody').innerHTML = `<h3>${esc(OFFICE_NAME(p.office))} ${esc(w.mayor)}</h3>
       <p class="sub">In office since Year ${p.since} · next election ${esc(pol.nextElectionText())}</p>
-      <div class="approval"><b class="${a < 40 ? 'bad' : a >= 60 ? 'good' : ''}">${a}%</b><span>approval<small>heading for ${p.target ?? a}%</small></span>
+      <div class="aprbox"><b class="${a < 40 ? 'bad' : a >= 60 ? 'good' : ''}">${a}%</b><span>approval<small>heading for ${p.target ?? a}%</small></span>
       <div class="meter"><span class="${a < 40 ? 'over' : a >= 60 ? 'good' : ''}" style="width:${a}%"></span><i style="left:50%"></i></div></div>
       ${campaign}
       <h4>What people think</h4><ul class="drivers">${drivers}</ul>
@@ -356,6 +363,7 @@ export class UI {
         <form id="chatForm" class="chatform"><input id="chatInput" maxlength="160" placeholder="Say something to the region" autocomplete="off"><button class="btn primary">Send</button></form>` : '';
       body.innerHTML = `<h3>Region</h3><p class="sub" id="rgSub"></p><div id="rgHead"></div><div id="rgMain"></div>${chat}<h4>News</h4><ul id="rgNews" class="news"></ul>`;
       this.renderRegionHead(rg);
+      full = true;
     }
     const st = { solo: 'Offline region', connecting: 'Connecting…', online: 'Online', offline: 'Offline · changes will sync', readonly: 'Online · view only' }[rg.status] || rg.status;
     $('rgSub').innerHTML = `<span class="pill ${esc(rg.status)}">${esc(st)}</span> ${rg.mode === 'online' ? `Region <b>${esc(rg.code)}</b>` : 'Computer-run towns'}`;
@@ -392,7 +400,7 @@ export class UI {
           <button class="mini" data-act="gift" data-id="${esc(c.id)}" data-amount="2000">Gift $2,000</button>
           ${c.ai ? '' : `<button class="mini ${rg.r.endorse === c.id ? 'on' : ''}" data-act="endorse" data-id="${esc(c.id)}">${rg.r.endorse === c.id ? 'Endorsed' : 'Endorse'}</button>`}
           <button class="mini" data-act="unlink" data-id="${esc(c.id)}">Close highway</button>
-        </div><p class="hint">Power trades at $${MW_PRICE} per MW a month.</p>`;
+        </div><p class="hint">Power trades at $${MW_PRICE.toFixed(2)} per MW a month.</p>`;
       return `<div class="ncard ${linked ? 'linked' : ''}" data-city="${esc(c.id)}">
         <button class="nhead" data-act="open" data-id="${esc(c.id)}"><span><b>${esc(c.name)}</b><small>${who}</small></span>
           <span class="nstat"><b>${c.pop.toLocaleString()}</b><small>${linked ? 'linked' : 'people'}${office}</small></span></button>
@@ -401,7 +409,9 @@ export class UI {
     }).join('') : `<p class="empty">${rg.mode === 'online' ? 'No other cities yet. Share the region code with friends so they can join.' : 'No neighbours.'}</p>`;
     const ext = w.ext;
     const summary = links.size ? `<p class="hint">Highways bring ${ext.commuteJobs} jobs for your residents and ${ext.commuteWorkers} workers for your businesses.${ext.importMW ? ` Importing ${ext.importMW} MW.` : ''}${ext.exportMW ? ` Exporting ${ext.exportMW} MW.` : ''}</p>` : '';
-    $('rgMain').innerHTML = `${govLine}${summary}<div class="ncards">${cards}</div>`;
+    const mainHtml = `${govLine}${summary}<div class="ncards">${cards}</div>`;
+    if (this.pdown && !full) this.rgPending = true;
+    else if (mainHtml !== this.rgMainHtml || full) { this.rgMainHtml = mainHtml; $('rgMain').innerHTML = mainHtml; }
     const chatEl = $('rgChat');
     if (chatEl) {
       const atBottom = chatEl.scrollHeight - chatEl.scrollTop - chatEl.clientHeight < 30;

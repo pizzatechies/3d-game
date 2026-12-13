@@ -1,6 +1,8 @@
 # Gridhaven
 
-A small 3D city-building game that runs in the browser. Lay roads, zone homes, shops and industry, keep the power on, and watch a low-poly town grow into a skyline. It has traffic, smoking chimneys and spinning wind turbines.
+A small 3D city-building game that runs in the browser. You name your city and its mayor, then lay roads, zone homes, shops and industry, keep the power on, and watch a low-poly town grow into a skyline. The sun sets, windows and street lamps light up, and cars drive with their headlights on.
+
+You can win elections and climb from Mayor to Governor to President. You can also link your city by highway to your friends' cities in a shared region, and trade power and commuters with them. Everything works offline as well.
 
 Built with [three.js](https://threejs.org/). All models are made in code, so the game needs no art files.
 
@@ -8,21 +10,19 @@ Built with [three.js](https://threejs.org/). All models are made in code, so the
 
 ```bash
 npm install
-npm run dev
+npm start
 ```
 
-Then open http://localhost:8000.
+Then open http://localhost:8080. `npm start` builds the game and runs the Gridhaven server, which also hosts online regions for your friends. They connect to the same address.
 
-To make a single self-contained file, run:
+Other ways to run it:
 
-```bash
-npm run build
-```
-
-`dist/index.html` then works from any web host, or opened straight from disk.
+- `npm run dev` gives a dev server with live rebuilds at http://localhost:8000. Regions are offline-only there.
+- `npm run build` writes a single self-contained `dist/index.html`. It works from any web host or straight from disk, with offline regions.
 
 ## How it plays
 
+- **Found your city.** The first time you play, you name the city and its mayor and choose a starter town or empty land. Rename either one from the city menu (click the city name).
 - **Roads** carry traffic and power. Roads can cross water as bridges.
 - **Zones** grow buildings by themselves when three things are true: there is a road within 3 tiles, the zone is powered, and there is demand.
   - Homes (R) need jobs nearby. Shops (C) need residents. Industry (I) needs workers.
@@ -30,8 +30,59 @@ npm run build
 - **Power** flows from plants through roads, zones and buildings. A coal plant is cheap and strong but pollutes. Wind is clean but weak. If demand is higher than supply, the buildings furthest from a plant go dark.
 - **Land value** rises near water, trees, parks and schools, and falls near pollution. High value plus a large population lets buildings grow to level 2 and 3 (apartments and towers, offices and skyscrapers).
 - **Money:** taxes come in every month, and roads and services cost upkeep. 9% tax is neutral. Going higher earns more but slows growth.
-- **Map views** (V) tint the map to show the power grid, pollution or land value.
-- The city saves itself in the browser every game year. You can also save from the city menu (click the city name).
+- **Day and night:** a day passes in about five minutes at normal speed. Views (`V`) has *Day and night*, *Always day* and *Always night*. `N` switches between them.
+- **Map views** (`V`) tint the map to show the power grid, pollution or land value.
+- The city saves itself in the browser every game year. You can also save from the city menu.
+
+### Politics
+
+The **Office** panel (`O`, or click Approval in the top bar) shows your approval rating and what drives it:
+
+- **Lowers approval:** taxes above 9%, unemployment, power cuts, pollution at home, debt.
+- **Raises approval:** taxes below 9%, nice neighbourhoods, parks and schools near homes, a healthy budget, a growing city.
+
+Elections are held in November:
+
+| Office | Re-election | How to get it | Perks |
+| --- | --- | --- | --- |
+| Mayor | Years 4, 8, 12… | You start here | — |
+| Governor | Years 2, 6, 10… | Run from the Office panel with 2,000 people and 55% approval | Monthly state grant; set a regional policy |
+| President | Years 4, 8, 12… | Run as Governor with 8,000 people and 60% approval | Federal funding; build the Capitol (`C`) |
+
+In September a named rival starts campaigning on your weakest issue. As Mayor, your vote share follows your approval. Races for Governor and President also count population, highways and endorsements from neighbours.
+
+- **Losing re-election as Mayor:** you can start a new city, or stay on with approval reset to 50%.
+- **Losing a higher office:** you go back to being Mayor.
+
+The regional policies are:
+
+- **Road fund:** half-price road upkeep.
+- **Clean air act:** 20% less pollution.
+- **Industrial zones:** more industry demand.
+- **Tourism drive:** more shop demand.
+
+### Regions and friends
+
+The **Region** panel (`G`) shows your neighbours. They also appear as small cities floating around your map.
+
+- **Offline (solo):** four computer-run towns grow next to you. They offer power deals when one of you runs short, back you for Governor once you are friends, and may send money when you are in debt.
+- **Online:** press *Create online region* and share the code (for example `MAPLE-RIVER-482`). Friends press *Join* and enter it. Each player's city becomes a neighbour of everyone else's.
+
+With any neighbour you can:
+
+- **Build a highway.** It costs $1,500 plus $25 a month. A highway brings trade income and lets workers commute both ways, which lifts demand for homes and industry.
+- **Sell or buy power** at $0.50 per MW a month. Power you import feeds your biggest grid.
+- **Send a gift** of $500 or $2,000, or **endorse** a friend for Governor.
+- **Chat** with the region (online only).
+
+An online region has one Governor, and their policy applies to every city in it.
+
+When the connection drops, the game keeps going on the last thing it heard from the region. Your own changes are queued and sent once you are back online. The status pill in the Region panel says when you are offline.
+
+**Where online regions live:**
+
+- **Self-hosted:** run `npm start` and share the server address. The server keeps regions in `server/data.json`; set `DATA_FILE` to put it somewhere else. Anyone who knows a region code can join it, so share codes like an invitation. Served this way, the game can also be installed as an app and opened with no connection.
+- **Claude artifact:** the published game page uses the artifact's shared storage. Friends open the same link. They need Contributor or Editor access to take part; with view-only access they can watch but not play.
 
 ## Controls
 
@@ -43,6 +94,8 @@ npm run build
 | Rotate | Right-drag or `Q` / `E` | Two-finger twist |
 | Zoom | Scroll or `R` / `F` | Pinch |
 | Pause | `P` | Pause button |
+| Office / Region / Budget / Views | `O` / `G` / `B` / `V` | Top bar buttons |
+| Day and night | `N` | Views panel |
 | Undo | `Ctrl`+`Z` | Undo button |
 | Cancel / close | `Esc` | |
 
@@ -53,11 +106,22 @@ npm run build
 | `src/config.js` | Map size, costs, building stats, tool list |
 | `src/world.js` | Tile data, terrain generation, edit plans, undo, save/load |
 | `src/sim.js` | Road access, power grid, pollution, land value, demand, growth, budget |
+| `src/politics.js` | Approval, elections, offices, perks and policies |
+| `src/region/region.js` | Neighbours, highways, power deals, gifts, chat, governor; computer towns for solo play |
+| `src/region/store.js` | Online storage (artifact `db` or the WebSocket server) with an offline outbox |
+| `src/daynight.js` | Sun and moon, sky colours, stars, and the night-light shader patch |
+| `src/names.js` | Random town, person and region-code names |
 | `src/starter.js` | Builds the starter town and lets it grow for a while |
-| `src/render/models.js` | Procedural low-poly buildings, trees, cars |
+| `src/render/models.js` | Procedural low-poly buildings, trees, cars, lamps, Capitol |
 | `src/render/view.js` | Keeps the 3D scene in step with the world |
+| `src/render/neighbors.js` | Neighbour cities as floating islands with highways and labels |
 | `src/render/traffic.js`, `smoke.js` | Cars and chimney smoke |
 | `src/controls.js`, `input.js`, `tools.js` | Camera, pointer/keyboard handling, build tools |
-| `src/ui.js`, `style.css` | HUD and panels |
+| `src/ui.js`, `style.css` | HUD, panels and dialogs |
+| `server/index.mjs` | Static file server and region document store over WebSocket |
+| `public/` | App manifest, icon and offline service worker (copied into `dist/`) |
 
-`npm run check` runs the simulation for a few game years with no browser, and prints population, money and demand. Use it to check balance changes.
+Checks:
+
+- `npm run check` runs the simulation for a few game years with no browser, and prints population, money and demand. Use it to check balance changes.
+- `npm run check:politics` plays a city through several election cycles against the computer towns.
