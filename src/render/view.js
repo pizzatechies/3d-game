@@ -17,7 +17,7 @@ const WIND_ANGLE = 0.7;
 const SVC_MODEL = { [S.COAL]: 'coal', [S.WIND]: 'windTower', [S.PARK]: 'park', [S.SCHOOL]: 'school', [S.CAPITOL]: 'capitol' };
 
 const LOT_COLORS = {
-  [Z.R]: [new THREE.Color('#86d97c'), new THREE.Color('#97cf72')],
+  [Z.R]: [new THREE.Color('#86d97c'), new THREE.Color('#6a9a45')],
   [Z.C]: [new THREE.Color('#7fb8f0'), new THREE.Color('#d4d0c8')],
   [Z.I]: [new THREE.Color('#f0cc66'), new THREE.Color('#bab4a9')],
 };
@@ -44,6 +44,7 @@ export class CityView {
     this.root = new THREE.Group();
     scene.add(this.root);
     this.models = createModels();
+    this.focus = { x: 0, z: 0, r: 16, r2: 256 }; // detailed houses within r of the camera focus
     this.mat = addNightGlow(new THREE.MeshLambertMaterial({ vertexColors: true }));
     this.pools = {};
     this.bld = new Array(N * N).fill(null);
@@ -223,7 +224,7 @@ export class CityView {
       if (prev && this.animate) this.smoke.burst(prev.cx, prev.cz, 4, '#cfc6b6');
       return;
     }
-    const b = { key, angle, sy, cx, cz, pool: this.poolFor(key) };
+    const b = { key, angle, sy, cx, cz, pool: this.poolFor(this.lodKey(key, cx, cz)) };
     this.bld[i] = b;
     if (this.animate) {
       this.anims.set(i, { b, t0: this.time });
@@ -241,6 +242,30 @@ export class CityView {
       })));
     }
     if (key === 'windTower') this.rotors.set(i, { cx, cz, phase: Math.random() * 6 });
+  }
+
+  // Models with a light version (houses) use it away from the camera focus.
+  lodKey(key, cx, cz) {
+    if (!this.models[key + '~lo']) return key;
+    const dx = cx - this.focus.x, dz = cz - this.focus.z;
+    return dx * dx + dz * dz <= this.focus.r2 ? key : key + '~lo';
+  }
+
+  setFocus(x, z, dist) {
+    const r = dist < 50 ? Math.max(7, Math.min(24, dist * 0.75)) : 0;
+    const f = this.focus;
+    if (Math.abs(x - f.x) < 1.5 && Math.abs(z - f.z) < 1.5 && Math.abs(r - f.r) < Math.max(1, f.r * 0.12)) return;
+    f.x = x; f.z = z; f.r = r; f.r2 = r * r;
+    for (let i = 0; i < this.bld.length; i++) {
+      const b = this.bld[i];
+      if (!b || !this.models[b.key + '~lo']) continue;
+      const want = this.poolFor(this.lodKey(b.key, b.cx, b.cz));
+      if (want === b.pool) continue;
+      b.pool.mesh.getMatrixAt(b.pool.slotOf.get(i), m4);
+      b.pool.remove(i);
+      want.set(i, m4);
+      b.pool = want;
+    }
   }
 
   removeBuilding(i, prev) {

@@ -402,6 +402,7 @@ function frame(now) {
   }
   sky.update(dt, SKY_SPEED[speed]);
   view.sync();
+  view.setFocus(rig.target.x, rig.target.z, rig.dist);
   view.update(dt, world.stats);
   view.neighbors.update(camera, vw, vh);
   uiClock += dt;

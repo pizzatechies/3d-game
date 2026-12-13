@@ -16,7 +16,7 @@ export class CameraRig {
     this.yaw = this.yawGoal = -0.65;
     this.pitch = this.pitchGoal = 0.9;
     this.dist = this.distGoal = 30;
-    this.min = 5;
+    this.min = 3;
     this.max = 95;
     this.apply();
   }

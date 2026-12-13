@@ -1,6 +1,7 @@
 // Day/night cycle: moves the sun and moon, tints the lights and sky, and
 // drives the night uniforms that light windows, street lamps and headlights.
 import * as THREE from 'three';
+import { SURF_VERTEX_DECL, SURF_VERTEX_MAIN, SURF_FRAGMENT_DECL, SURF_FRAGMENT_MAIN } from './render/surfaces.js';
 
 export const glowUniforms = {
   uNight: { value: 0 },
@@ -143,8 +144,8 @@ attribute float glow;
 varying float vGlowType;
 varying vec3 vObjPos;
 varying vec3 vObjN;
-varying vec2 vInstXZ;`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>
+varying vec2 vInstXZ;${SURF_VERTEX_DECL}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>${SURF_VERTEX_MAIN}
 vGlowType = glow;
 vObjPos = position;
 vObjN = objectNormal;
@@ -165,7 +166,8 @@ float nightHash(vec3 p3) {
   p3 = fract(p3 * 0.1031);
   p3 += dot(p3, p3.zyx + 31.32);
   return fract((p3.x + p3.y) * p3.z);
-}`)
+}${SURF_FRAGMENT_DECL}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>${SURF_FRAGMENT_MAIN}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 if (uNight > 0.001 && vGlowType > 0.5) {
   // one random on/off per window: building position + window cell
@@ -177,13 +179,13 @@ if (uNight > 0.001 && vGlowType > 0.5) {
   vec3 cell = vec3(floor(along * 6.0 + 0.5), floor(vObjPos.y / 0.15 + 0.5), face);
   float hsh = nightHash(cell + vec3(inst.x * 17.0, inst.y * 5.0, inst.x + inst.y * 31.0) + 0.37);
   float warm = nightHash(cell.yzx + vec3(inst, 3.1));
-  float win = step(vGlowType, 1.5) * step(hsh, uLit) * step(abs(vObjN.y), 0.5);
+  float win = step(vGlowType, 1.5) * step(hsh, uLit) * step(abs(vObjN.y), 0.5) * surfPane;
   float lamp = step(1.5, vGlowType) * step(vGlowType, 2.5);
   float tail = step(2.5, vGlowType);
   vec3 winCol = mix(vec3(1.0, 0.62, 0.26), vec3(0.85, 0.9, 1.0), step(0.85, warm)) * (0.55 + 0.3 * warm);
   totalEmissiveRadiance += uNight * (win * winCol + lamp * vec3(1.0, 0.88, 0.6) * 1.4 + tail * vec3(1.0, 0.12, 0.08));
 }`);
   };
-  material.customProgramCacheKey = () => 'night-glow';
+  material.customProgramCacheKey = () => 'night-glow-surf';
   return material;
 }

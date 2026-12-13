@@ -1,101 +1,10 @@
 // Procedural low-poly models. Each model is one merged geometry with baked
 // vertex colours, front door facing +z, sitting on y = 0, centred on its tile.
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Z } from '../config.js';
 
-const tmpColor = new THREE.Color();
-
-// Colours that light up at night (see daynight.js): 1 windows, 2 lamps, 3 tail lights.
-const LAMP = '#fff1c9';
-const HEAD = '#fffbe8';
-const TAIL = '#e0322a';
-const GLOW = new Map([
-  ['#9fd0ee', 1], ['#6fa7d4', 1], ['#5b8fbf', 1], ['#86bddc', 1], ['#4f83a8', 1], ['#7c8a96', 1], ['#6c7b88', 1],
-  [LAMP, 2], [HEAD, 2], [TAIL, 3],
-]);
-
-class Kit {
-  constructor() { this.parts = []; }
-
-  add(g, color, glow = GLOW.get(color) || 0) {
-    g = g.index ? g.toNonIndexed() : g;
-    for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
-    if (!g.attributes.normal) g.computeVertexNormals();
-    const n = g.attributes.position.count;
-    const arr = new Float32Array(n * 3);
-    tmpColor.set(color);
-    for (let i = 0; i < n; i++) { arr[i * 3] = tmpColor.r; arr[i * 3 + 1] = tmpColor.g; arr[i * 3 + 2] = tmpColor.b; }
-    g.setAttribute('color', new THREE.BufferAttribute(arr, 3));
-    g.setAttribute('glow', new THREE.BufferAttribute(new Float32Array(n).fill(glow), 1));
-    this.parts.push(g);
-    return this;
-  }
-
-  box(w, h, d, x, y, z, color, ry = 0) {
-    const g = new THREE.BoxGeometry(w, h, d);
-    if (ry) g.rotateY(ry);
-    g.translate(x, y + h / 2, z);
-    return this.add(g, color);
-  }
-
-  cyl(rt, rb, h, x, y, z, color, seg = 8) {
-    const g = new THREE.CylinderGeometry(rt, rb, h, seg);
-    g.translate(x, y + h / 2, z);
-    return this.add(g, color);
-  }
-
-  cone(r, h, x, y, z, color, seg = 6) {
-    const g = new THREE.ConeGeometry(r, h, seg);
-    g.translate(x, y + h / 2, z);
-    return this.add(g, color);
-  }
-
-  ball(r, x, y, z, color, detail = 0) {
-    const g = new THREE.IcosahedronGeometry(r, detail);
-    g.translate(x, y, z);
-    return this.add(g, color);
-  }
-
-  // Gable roof over a w x d footprint, ridge along x (or z when alongZ).
-  gable(w, h, d, x, y, z, color, alongZ = false) {
-    const a = w / 2, b = d / 2;
-    const p = [
-      -a, 0, b, a, 0, b, a, h, 0, -a, 0, b, a, h, 0, -a, h, 0, // front slope
-      a, 0, -b, -a, 0, -b, -a, h, 0, a, 0, -b, -a, h, 0, a, h, 0, // back slope
-      -a, 0, -b, -a, 0, b, -a, h, 0, // left gable
-      a, 0, b, a, 0, -b, a, h, 0, // right gable
-    ];
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
-    g.computeVertexNormals();
-    if (alongZ) g.rotateY(Math.PI / 2);
-    g.translate(x, y, z);
-    return this.add(g, color);
-  }
-
-  // Four-sided pyramid roof.
-  hip(w, h, d, x, y, z, color) {
-    const g = new THREE.ConeGeometry(Math.SQRT1_2, h, 4);
-    g.rotateY(Math.PI / 4);
-    g.scale(w, 1, d);
-    g.translate(x, y + h / 2, z);
-    return this.add(g, color);
-  }
-
-  // Horizontal window bands around a box body.
-  bands(w, d, x, z, y0, y1, step, color, inset = 0.012) {
-    for (let y = y0; y + 0.06 <= y1; y += step) this.box(w + inset, 0.065, d + inset, x, y, z, color);
-    return this;
-  }
-
-  build() {
-    const g = mergeGeometries(this.parts, false);
-    g.computeBoundingSphere();
-    g.computeBoundingBox();
-    return g;
-  }
-}
+import { Kit, SURF, LAMP, HEAD, TAIL } from './kit.js';
+import { house, HOUSE_VARIANTS } from './houses.js';
 
 // ---------- palettes ----------
 const WALLS = ['#f4efe6', '#f1d4ad', '#cfe1ee', '#f3df9b', '#ebc4bc', '#d7e6c4', '#ffffff'];
@@ -117,54 +26,13 @@ function rng(seed) {
 }
 
 // ---------- residential ----------
-function house(r) {
-  const k = new Kit();
-  const wall = pick(WALLS, r), roof = pick(ROOFS, r);
-  const shape = Math.floor(r() * 4);
-  if (shape === 0) {
-    k.box(0.5, 0.3, 0.4, 0, 0, -0.02, wall);
-    k.gable(0.58, 0.22, 0.48, 0, 0.3, -0.02, roof);
-    k.box(0.06, 0.14, 0.06, -0.15, 0.36, -0.1, BRICK[0]);
-    k.box(0.09, 0.16, 0.02, 0.1, 0, 0.18, DOOR);
-    k.box(0.11, 0.09, 0.02, -0.11, 0.12, 0.18, WIN);
-  } else if (shape === 1) {
-    k.box(0.5, 0.28, 0.3, 0, 0, -0.08, wall);
-    k.gable(0.56, 0.2, 0.38, 0, 0.28, -0.08, roof);
-    k.box(0.22, 0.28, 0.26, 0.14, 0, 0.14, wall);
-    k.gable(0.3, 0.2, 0.3, 0.14, 0.28, 0.14, roof, true);
-    k.box(0.08, 0.15, 0.02, -0.12, 0, 0.075, DOOR);
-    k.box(0.1, 0.08, 0.02, 0.14, 0.12, 0.275, WIN);
-  } else if (shape === 2) {
-    k.box(0.42, 0.3, 0.42, 0, 0, 0, wall);
-    k.hip(0.54, 0.22, 0.54, 0, 0.3, 0, roof);
-    k.box(0.09, 0.16, 0.02, 0, 0, 0.215, DOOR);
-    k.box(0.1, 0.09, 0.02, -0.13, 0.12, 0.215, WIN);
-    k.box(0.1, 0.09, 0.02, 0.13, 0.12, 0.215, WIN);
-  } else {
-    k.box(0.54, 0.22, 0.4, 0, 0, 0, '#f6f4ef');
-    k.box(0.34, 0.2, 0.3, -0.08, 0.22, -0.04, '#b98a5e');
-    k.box(0.56, 0.025, 0.42, 0, 0.22, 0, DARK);
-    k.box(0.36, 0.025, 0.32, -0.08, 0.42, -0.04, DARK);
-    k.box(0.3, 0.12, 0.02, 0.08, 0.05, 0.205, WIN);
-  }
-  // garden tree or hedge
-  if (r() < 0.6) {
-    const tx = r() < 0.5 ? -0.33 : 0.33;
-    k.cyl(0.02, 0.02, 0.08, tx, 0, -0.3, '#7a5536', 5);
-    k.ball(0.09, tx, 0.15, -0.3, r() < 0.5 ? '#5d9e44' : '#4f8f3c');
-  } else {
-    k.box(0.7, 0.06, 0.05, 0, 0, -0.36, '#4f8f3c');
-  }
-  return { geo: k.build() };
-}
-
 function apartments(r) {
   const k = new Kit();
   const shape = Math.floor(r() * 3);
   if (shape === 0) {
     const wall = pick(BRICK, r);
     const h = 0.62;
-    k.box(0.66, h, 0.56, 0, 0, 0, wall);
+    k.with(SURF.BRICK, () => k.box(0.66, h, 0.56, 0, 0, 0, wall));
     k.bands(0.66, 0.56, 0, 0, 0.1, h - 0.05, 0.17, WIN, 0.01);
     k.box(0.7, 0.04, 0.6, 0, h, 0, '#d8d2c6');
     k.box(0.14, 0.08, 0.12, 0.15, h + 0.04, -0.1, STEEL);
@@ -173,8 +41,8 @@ function apartments(r) {
     for (let u = 0; u < 3; u++) {
       const x = -0.24 + u * 0.24;
       const c = pick(WALLS, r);
-      k.box(0.23, 0.48, 0.56, x, 0, 0, c);
-      k.gable(0.25, 0.18, 0.6, x, 0.48, 0, pick(ROOFS, r), true);
+      k.with(SURF.SIDING, () => k.box(0.23, 0.48, 0.56, x, 0, 0, c));
+      k.with(SURF.SHINGLE, () => k.gable(0.25, 0.18, 0.6, x, 0.48, 0, pick(['#4b4b4d', '#5d5248', '#6e7173', '#3c4350'], r), true));
       k.box(0.07, 0.15, 0.02, x, 0, 0.285, DOOR);
       k.box(0.12, 0.08, 0.02, x, 0.26, 0.285, WIN);
     }
@@ -485,13 +353,17 @@ function trees(variant) {
     const x = (r() - 0.5) * 0.6, z = (r() - 0.5) * 0.6;
     const s = 0.7 + r() * 0.5;
     const pine = variant === 1 || (variant === 3 && r() < 0.5) || (variant === 2 && t === 0);
-    k.cyl(0.025 * s, 0.03 * s, 0.1 * s, x, 0, z, '#7a5536', 5);
-    if (pine) {
-      k.cone(0.15 * s, 0.32 * s, x, 0.08 * s, z, '#2f6d3a', 6);
-      k.cone(0.11 * s, 0.24 * s, x, 0.26 * s, z, '#3a7d40', 6);
-    } else {
-      k.ball(0.15 * s, x, 0.22 * s, z, t % 2 ? '#5aa046' : '#4c9140', 0);
-    }
+    k.cyl(0.022 * s, 0.03 * s, 0.12 * s, x, 0, z, '#6a4c36', 5);
+    k.with(SURF.FOLIAGE, () => {
+      if (pine) {
+        k.cone(0.15 * s, 0.3 * s, x, 0.08 * s, z, '#2f5e36', 8);
+        k.cone(0.115 * s, 0.24 * s, x, 0.22 * s, z, '#386a3c', 8);
+        k.cone(0.075 * s, 0.18 * s, x, 0.36 * s, z, '#417543', 7);
+      } else {
+        k.blob(0.15 * s, x, 0.25 * s, z, t % 2 ? '#5a8f40' : '#4d8139', 0.88, 7);
+        k.blob(0.1 * s, x + 0.07 * s, 0.2 * s, z + 0.04 * s, t % 2 ? '#62983f' : '#558a3c', 0.9, 6);
+      }
+    });
   }
   return { geo: k.build() };
 }
@@ -569,6 +441,7 @@ function puff() {
 
 // ---------- registry ----------
 const VARIANTS = 6;
+const variantsFor = (z, L) => (z === Z.R && L === 1 ? HOUSE_VARIANTS : VARIANTS);
 const BUILDERS = {
   [Z.R]: [null, house, apartments, tower],
   [Z.C]: [null, shop, office, skyscraper],
@@ -579,9 +452,11 @@ export function createModels() {
   const models = {};
   for (const z of [Z.R, Z.C, Z.I]) {
     for (let L = 1; L <= 3; L++) {
-      for (let v = 0; v < VARIANTS; v++) {
+      for (let v = 0; v < variantsFor(z, L); v++) {
         const r = rng(z * 1000 + L * 100 + v * 17 + 3);
-        models[`z${z}-${L}-${v}`] = BUILDERS[z][L](r);
+        const m = BUILDERS[z][L](r, v);
+        models[`z${z}-${L}-${v}`] = m;
+        if (m.lo) models[`z${z}-${L}-${v}~lo`] = m.lo;
       }
     }
   }
@@ -600,7 +475,7 @@ export function createModels() {
 }
 
 export function zoneModelKey(zone, level, variant) {
-  return `z${zone}-${level}-${variant % VARIANTS}`;
+  return `z${zone}-${level}-${variant % variantsFor(zone, level)}`;
 }
 
 // Small helper for one-off pieces (road parts, lot plates...).
