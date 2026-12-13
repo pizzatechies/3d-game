@@ -36,6 +36,12 @@ export class World {
     this.lastBudget = { income: 0, expenses: 0, net: 0, items: [] };
     this.history = []; // monthly {pop, funds}
     this.rankIndex = 0;
+    this.mayor = 'Mayor';
+    this.politics = null; // filled in by Politics
+    this.region = null; // { mode, code, id, ... } saved region membership
+    this.hour = 9.5; // time of day
+    // links to the outside world, set by the region and politics systems
+    this.ext = { importMW: 0, exportMW: 0, commuteJobs: 0, commuteWorkers: 0, policy: null, officeItems: [], regionItems: [] };
 
     this.dirty = new Set();
     this.structDirty = true;
@@ -195,6 +201,7 @@ export class World {
       if (this.tree[i]) cost += COST.tree;
       ops.push({ i, ok: good, cost: 0 });
     }
+    if (s === S.CAPITOL && this.svc.some((v, i) => v === S.CAPITOL && this.type[i] === T.SVC)) ok = false;
     if (!ok) for (const o of ops) o.ok = false;
     return { ops, cost: ok ? cost : 0, ok };
   }
@@ -349,7 +356,8 @@ export class World {
       return btoa(s);
     };
     return JSON.stringify({
-      v: 1, n: N, seed: this.seed, name: this.name, funds: this.funds, tax: this.tax,
+      v: 2, n: N, seed: this.seed, name: this.name, funds: this.funds, tax: this.tax,
+      mayor: this.mayor, politics: this.politics, region: this.region, hour: this.hour,
       tick: this.tick, month: this.month, year: this.year, demand: this.demand, history: this.history,
       rankIndex: this.rankIndex, lastBudget: this.lastBudget,
       terrain: enc(this.terrain), tree: enc(this.tree), type: enc(this.type), zone: enc(this.zone),
@@ -360,7 +368,7 @@ export class World {
 
   static deserialize(json) {
     const d = JSON.parse(json);
-    if (d.v !== 1 || d.n !== N) throw new Error('Incompatible save');
+    if ((d.v !== 1 && d.v !== 2) || d.n !== N) throw new Error('Incompatible save');
     const w = new World(d.seed);
     const dec = (s, Ctor) => {
       const bin = atob(s);
@@ -373,6 +381,8 @@ export class World {
     Object.assign(w, {
       name: d.name, funds: d.funds, tax: d.tax, tick: d.tick, month: d.month, year: d.year,
       demand: d.demand, history: d.history || [], rankIndex: d.rankIndex || 0, lastBudget: d.lastBudget || w.lastBudget,
+      mayor: typeof d.mayor === 'string' && d.mayor ? d.mayor : 'Mayor', politics: d.politics || null, region: d.region || null,
+      hour: typeof d.hour === 'number' ? d.hour : 9.5,
     });
     w.computeWaterNear();
     w.markAll();

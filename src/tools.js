@@ -211,6 +211,7 @@ export class ToolController {
       }
       if (w.svc[a] === S.PARK) rows.push(['Effect', 'Raises land value within 5 tiles']);
       if (w.svc[a] === S.SCHOOL) rows.push(['Effect', 'Raises land value within 9 tiles']);
+      if (w.svc[a] === S.CAPITOL) rows.push(['Effect', 'Raises land value within 12 tiles and lifts approval']);
     } else if (w.terrain[i] === TER.WATER) {
       title = 'Water'; sub = 'Roads can cross as bridges';
     } else if (w.tree[i]) {

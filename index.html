@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gridhaven</title>
-<meta name="claude:search" content="Gridhaven is a 3D city-building game you play in the browser. Lay roads, zone homes, shops and industry, power the grid and watch a low-poly toy town grow into a skyline with traffic and smoking chimneys. Balance taxes, pollution and land value in the style of classic city simulators.">
+<meta name="claude:search" content="Gridhaven is a 3D city-building game you play in the browser. Name your city, lay roads, zone homes, shops and industry and power the grid while a low-poly town grows through day and night. Win elections as mayor, rise to governor and president, and link cities with friends in an online region to trade power and commuters. Plays offline too.">
+<meta name="theme-color" content="#3b8fe8">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
@@ -23,7 +24,8 @@
     <div class="stat"><small>Funds</small><b id="funds">$0</b><i id="net"></i></div>
     <div class="stat"><small>Population</small><b id="pop">0</b></div>
     <div class="stat wide"><small>Jobs</small><b id="jobs">0</b></div>
-    <div class="stat"><small>Date</small><b id="date">Jan, Year 1</b></div>
+    <div class="stat"><small class="when"><svg id="clockIcon" viewBox="0 0 24 24" aria-hidden="true"><circle class="sun" cx="12" cy="12" r="4.5"/><path class="sun" d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/><path class="moon" d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg><span id="clock">09:30</span></small><b id="date">Jan, Year 1</b></div>
+    <button class="stat approval" id="approvalStat" title="Approval rating"><small>Approval</small><b id="approval">55%</b></button>
     <div class="rci" title="Demand for homes, shops and industry">
       <div><span id="dR"></span><em>R</em></div>
       <div><span id="dC"></span><em>C</em></div>
@@ -39,6 +41,8 @@
   <div class="menu">
     <button id="undoBtn" title="Undo (Ctrl+Z)"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
     <button data-panel="budget" title="Budget"><svg viewBox="0 0 24 24"><path d="M5 20V11M11 20V5M17 20v-6M2 20h20"/></svg><span>Budget</span></button>
+    <button data-panel="office" title="Office and elections (O)"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21v-9M9.5 21v-9M14.5 21v-9M19 21v-9M3.5 12h17L12 4z"/></svg><span>Office</span></button>
+    <button data-panel="region" id="regionBtn" title="Region and friends (G)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"/></svg><span>Region</span><i id="regionBadge" class="badge" hidden></i></button>
     <button data-panel="views" title="Map views (V)"><svg viewBox="0 0 24 24"><path d="M12 3 2 8l10 5 10-5z"/><path d="m2 13 10 5 10-5"/></svg><span>Views</span></button>
     <button id="muteBtn" title="Sound"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7"/><path class="off" d="m16 9 5 6m0-6-5 6"/></svg></button>
   </div>
@@ -52,6 +56,7 @@
 </aside>
 
 <div id="toasts" aria-live="polite"></div>
+<div id="modal" hidden><div class="card" id="modalCard" role="dialog" aria-modal="true"></div></div>
 <div id="tip"></div>
 <div id="float"></div>
 

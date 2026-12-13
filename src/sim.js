@@ -4,7 +4,8 @@ import { N, T, Z, S, TER, ZONE_STATS, SERVICES, COST, TICKS_PER_MONTH, RANKS } f
 
 const MIN_VALUE = { [Z.R]: [0, 4, 36, 58], [Z.C]: [0, 6, 38, 58], [Z.I]: [0, 0, 0, 0] };
 const MIN_POP = { [Z.R]: [0, 0, 120, 700], [Z.C]: [0, 0, 250, 1400], [Z.I]: [0, 0, 180, 1100] };
-const SERVICE_USE = { [S.SCHOOL]: 6 };
+const SERVICE_USE = { [S.SCHOOL]: 6, [S.CAPITOL]: 10 };
+const VALUE_FX = { [S.PARK]: [5, 24], [S.SCHOOL]: [9, 16], [S.CAPITOL]: [12, 30] }; // radius, bonus
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
@@ -67,48 +68,74 @@ export class Sim {
   }
 
   computePower() {
-    const w = this.w, seen = this.seen, q = this.queue;
+    const w = this.w, seen = this.seen, q = this.queue, ext = w.ext;
     seen.fill(0);
     w.powered.fill(0);
-    let capTotal = 0, needTotal = 0, served = 0;
-    for (let a = 0; a < N * N; a++) {
-      if (w.type[a] !== T.SVC || w.anchor[a] !== a || seen[a]) continue;
-      const def = SERVICES[w.svc[a]];
-      if (!def.power) continue;
-      // gather this grid
-      let head = 0, tail = 0, cap = 0;
-      q[tail++] = a; seen[a] = 1;
+    const grids = [];
+    let tail = 0;
+    const flood = (start, plants) => {
+      let head = tail, cap = 0;
+      const from = tail;
+      q[tail++] = start; seen[start] = 1;
       while (head < tail) {
         const i = q[head++];
-        if (w.type[i] === T.SVC && w.anchor[i] === i) cap += SERVICES[w.svc[i]].power;
+        if (plants && w.type[i] === T.SVC && w.anchor[i] === i) cap += SERVICES[w.svc[i]].power;
         const x = i % N, z = (i / N) | 0;
-        const nb = [x > 0 ? i - 1 : -1, x < N - 1 ? i + 1 : -1, z > 0 ? i - N : -1, z < N - 1 ? i + N : -1];
-        for (const j of nb) {
-          if (j < 0 || seen[j] || w.type[j] === T.EMPTY) continue;
-          seen[j] = 1; q[tail++] = j;
-        }
+        if (x > 0) visit(i - 1);
+        if (x < N - 1) visit(i + 1);
+        if (z > 0) visit(i - N);
+        if (z < N - 1) visit(i + N);
       }
-      // hand out power nearest-first
+      grids.push({ from, to: tail, cap });
+    };
+    const visit = (j) => {
+      if (seen[j] || w.type[j] === T.EMPTY) return;
+      seen[j] = 1; q[tail++] = j;
+    };
+    for (let a = 0; a < N * N; a++) {
+      if (w.type[a] !== T.SVC || w.anchor[a] !== a || seen[a]) continue;
+      if (!SERVICES[w.svc[a]].power) continue;
+      flood(a, true);
+    }
+    // power bought from neighbours feeds the biggest grid; with no plant at
+    // all it comes in over the largest road network
+    const imp = ext.importMW || 0, exp = ext.exportMW || 0;
+    let main = null;
+    for (const g of grids) if (!main || g.cap > main.cap) main = g;
+    if (imp > 0 && !main) {
+      for (let i = 0; i < N * N; i++) {
+        if (seen[i] || w.type[i] !== T.ROAD) continue;
+        flood(i, false);
+        const g = grids[grids.length - 1];
+        if (!main || g.to - g.from > main.to - main.from) main = g;
+      }
+    }
+    if (main) main.cap = Math.max(0, main.cap + imp - exp);
+    // hand out power nearest-first
+    let capTotal = 0, needTotal = 0, served = 0;
+    for (const g of grids) {
       let used = 0;
-      for (let k = 0; k < tail; k++) {
+      for (let k = g.from; k < g.to; k++) {
         const i = q[k];
         const need = this.powerNeed(i);
         needTotal += need;
-        if (used + need <= cap) { used += need; w.powered[i] = 1; }
+        if (used + need <= g.cap) { used += need; w.powered[i] = 1; }
       }
-      capTotal += cap; served += used;
+      capTotal += g.cap; served += used;
     }
     // demand from buildings on no grid at all
     for (let i = 0; i < N * N; i++) if (!seen[i] && w.type[i] !== T.EMPTY) needTotal += this.powerNeed(i);
     w.stats.powerCap = capTotal;
     w.stats.powerUse = needTotal;
     w.stats.powerServed = served;
+    w.stats.powerOwn = capTotal - (main ? imp - exp : 0);
   }
 
   computeSmogAndValue() {
     const w = this.w, smog = w.smog, val = w.value, tc = this.treeCount;
     smog.fill(0);
-    const traffic = 0.3 + Math.min(1.2, w.stats.pop / 6000);
+    const green = w.ext.policy === 'green' ? 0.8 : 1;
+    const traffic = (0.3 + Math.min(1.2, w.stats.pop / 6000)) * green;
     const R = 5;
     const spread = (i, e, r) => {
       const x = i % N, z = (i / N) | 0;
@@ -128,10 +155,10 @@ export class Sim {
       const t = w.type[i];
       if (t === T.ZONE && w.level[i]) {
         const e = ZONE_STATS[w.zone[i]].smog[w.level[i]];
-        if (e) spread(i, e * 0.5, R);
+        if (e) spread(i, e * 0.5 * green, R);
       } else if (t === T.SVC) {
         const e = SERVICES[w.svc[i]].smog;
-        if (e) spread(i, e * 0.5, 6);
+        if (e) spread(i, e * 0.5 * green, 6);
       } else if (t === T.ROAD) {
         spread(i, traffic, 1);
       }
@@ -156,9 +183,9 @@ export class Sim {
     for (let a = 0; a < N * N; a++) {
       if (w.type[a] !== T.SVC || w.anchor[a] !== a) continue;
       const s = w.svc[a];
-      if (s !== S.PARK && s !== S.SCHOOL) continue;
-      const r = s === S.PARK ? 5 : 9;
-      const bonus = s === S.PARK ? 24 : 16;
+      const fx = VALUE_FX[s];
+      if (!fx) continue;
+      const [r, bonus] = fx;
       const sz = SERVICES[s].size;
       const cx = (a % N) + (sz - 1) / 2, cz = ((a / N) | 0) + (sz - 1) / 2;
       for (let z = Math.max(0, Math.floor(cz - r)); z <= Math.min(N - 1, Math.ceil(cz + r)); z++) {
@@ -209,15 +236,18 @@ export class Sim {
   updateDemand() {
     const w = this.w;
     const { pop, jobsC, jobsI } = w.stats;
-    const jobs = jobsC + jobsI;
-    const workers = pop * 0.5;
+    const ext = w.ext;
+    const jobs = jobsC + jobsI + (ext.commuteJobs || 0);
+    const workers = pop * 0.5 + (ext.commuteWorkers || 0);
     const taxAdj = (w.tax - 9) * 0.04;
     const rT = jobs * 2.6 + 120;
     const iT = 30 + workers * 0.62;
     const cT = pop * 0.24;
     const r = (rT - pop) / Math.max(60, rT * 0.6);
-    const i = (iT - jobsI) / Math.max(30, iT * 0.6);
-    const c = (cT - jobsC) / Math.max(20, cT * 0.6);
+    let c = (cT - jobsC) / Math.max(20, cT * 0.6);
+    let i = (iT - jobsI) / Math.max(30, iT * 0.6);
+    if (ext.policy === 'industry') i += 0.15;
+    if (ext.policy === 'tourism') c += 0.12;
     const k = 0.08;
     w.demand.r += (clamp(r - taxAdj, -1, 1) - w.demand.r) * k;
     w.demand.i += (clamp(i - taxAdj, -1, 1) - w.demand.i) * k;
@@ -266,7 +296,8 @@ export class Sim {
     const w = this.w, s = w.stats;
     const income = Math.round((s.pop + s.jobs * 0.8) * w.tax * 0.03);
     const items = [{ label: 'Taxes', amount: income }];
-    const roadCost = Math.round(s.roads * COST.roadUpkeep + s.bridges * COST.bridgeUpkeep);
+    const roadMul = w.ext.policy === 'roads' ? 0.5 : 1;
+    const roadCost = Math.round((s.roads * COST.roadUpkeep + s.bridges * COST.bridgeUpkeep) * roadMul);
     if (roadCost) items.push({ label: 'Road upkeep', amount: -roadCost });
     const svc = {};
     for (let a = 0; a < N * N; a++) {
@@ -276,7 +307,13 @@ export class Sim {
     }
     let expenses = roadCost;
     for (const [label, amount] of Object.entries(svc)) { items.push({ label, amount: -amount }); expenses += amount; }
-    return { income, expenses, net: income - expenses, items };
+    let other = 0;
+    for (const it of [...(w.ext.officeItems || []), ...(w.ext.regionItems || [])]) {
+      if (!it.amount) continue;
+      items.push({ label: it.label, amount: Math.round(it.amount) });
+      other += Math.round(it.amount);
+    }
+    return { income, expenses, net: income - expenses + other, items };
   }
 
   endMonth() {

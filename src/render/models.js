@@ -6,10 +6,19 @@ import { Z } from '../config.js';
 
 const tmpColor = new THREE.Color();
 
+// Colours that light up at night (see daynight.js): 1 windows, 2 lamps, 3 tail lights.
+const LAMP = '#fff1c9';
+const HEAD = '#fffbe8';
+const TAIL = '#e0322a';
+const GLOW = new Map([
+  ['#9fd0ee', 1], ['#6fa7d4', 1], ['#5b8fbf', 1], ['#86bddc', 1], ['#4f83a8', 1], ['#7c8a96', 1], ['#6c7b88', 1],
+  [LAMP, 2], [HEAD, 2], [TAIL, 3],
+]);
+
 class Kit {
   constructor() { this.parts = []; }
 
-  add(g, color) {
+  add(g, color, glow = GLOW.get(color) || 0) {
     g = g.index ? g.toNonIndexed() : g;
     for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
     if (!g.attributes.normal) g.computeVertexNormals();
@@ -18,6 +27,7 @@ class Kit {
     tmpColor.set(color);
     for (let i = 0; i < n; i++) { arr[i * 3] = tmpColor.r; arr[i * 3 + 1] = tmpColor.g; arr[i * 3 + 2] = tmpColor.b; }
     g.setAttribute('color', new THREE.BufferAttribute(arr, 3));
+    g.setAttribute('glow', new THREE.BufferAttribute(new Float32Array(n).fill(glow), 1));
     this.parts.push(g);
     return this;
   }
@@ -492,6 +502,61 @@ function car() {
   k.box(0.075, 0.04, 0.09, 0, 0.057, -0.012, '#dfe7ee');
   k.box(0.09, 0.02, 0.03, 0, 0.0, 0.06, '#33373d');
   k.box(0.09, 0.02, 0.03, 0, 0.0, -0.06, '#33373d');
+  k.box(0.018, 0.014, 0.006, -0.028, 0.03, 0.091, HEAD);
+  k.box(0.018, 0.014, 0.006, 0.028, 0.03, 0.091, HEAD);
+  k.box(0.016, 0.012, 0.006, -0.03, 0.032, -0.091, TAIL);
+  k.box(0.016, 0.012, 0.006, 0.03, 0.032, -0.091, TAIL);
+  return { geo: k.build() };
+}
+
+function lamp() {
+  const k = new Kit();
+  k.cyl(0.008, 0.011, 0.3, 0, 0, 0, '#5d6570', 5);
+  k.box(0.012, 0.012, 0.09, 0, 0.29, -0.04, '#5d6570');
+  k.box(0.035, 0.018, 0.05, 0, 0.275, -0.085, LAMP);
+  return { geo: k.build() };
+}
+
+function capitol() {
+  const k = new Kit();
+  const stone = '#efe9dc', trim = '#d9d0bd';
+  k.box(2.9, 0.04, 2.9, 0, 0, 0, '#cfc8b8');
+  k.box(2.2, 0.08, 1.5, 0, 0.04, 0.1, trim);
+  k.box(2.0, 0.42, 1.2, 0, 0.12, 0.1, stone);
+  k.bands(2.0, 1.2, 0, 0.1, 0.2, 0.5, 0.16, '#9fd0ee', 0.01);
+  k.box(2.08, 0.05, 1.28, 0, 0.54, 0.1, trim);
+  // portico columns
+  for (let c = 0; c < 6; c++) k.cyl(0.035, 0.035, 0.42, -0.45 + c * 0.18, 0.12, 0.8, '#ffffff', 8);
+  k.box(1.08, 0.05, 0.22, 0, 0.54, 0.78, trim);
+  k.gable(1.1, 0.18, 0.24, 0, 0.59, 0.78, stone);
+  // drum and dome
+  k.cyl(0.42, 0.42, 0.3, 0, 0.59, 0.05, stone, 16);
+  for (let c = 0; c < 12; c++) {
+    const a = (c / 12) * Math.PI * 2;
+    k.cyl(0.02, 0.02, 0.28, Math.cos(a) * 0.45, 0.6, 0.05 + Math.sin(a) * 0.45, '#ffffff', 6);
+  }
+  k.cyl(0.47, 0.47, 0.04, 0, 0.88, 0.05, trim, 16);
+  const dome = new THREE.SphereGeometry(0.4, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2);
+  dome.translate(0, 0.92, 0.05);
+  k.add(dome, '#f4f1ea');
+  k.cyl(0.06, 0.08, 0.2, 0, 1.3, 0.05, stone, 8);
+  k.cyl(0.006, 0.006, 0.3, 0, 1.5, 0.05, '#8a8f96', 4);
+  k.box(0.14, 0.08, 0.005, 0.07, 1.7, 0.05, '#3b6fd1');
+  // lawn, path, lamps
+  k.box(0.3, 0.045, 0.9, 0, 0, 1.0, '#e8dcc0');
+  for (const x of [-1.2, 1.2]) for (const z of [-1.1, 1.1]) {
+    k.cyl(0.025, 0.025, 0.1, x, 0, z, '#7a5536', 5);
+    k.ball(0.14, x, 0.2, z, '#4f9a3c', 1);
+  }
+  for (const x of [-0.25, 0.25]) { k.cyl(0.01, 0.01, 0.3, x, 0, 1.35, '#5d6570', 5); k.box(0.04, 0.04, 0.04, x, 0.3, 1.35, LAMP); }
+  return { geo: k.build() };
+}
+
+function islandBlock() {
+  const k = new Kit();
+  k.box(1, 1, 1, 0, 0, 0, '#ffffff');
+  k.box(1.02, 0.06, 1.02, 0, 0.55, 0, '#9fd0ee');
+  k.box(1.02, 0.06, 1.02, 0, 0.25, 0, '#9fd0ee');
   return { geo: k.build() };
 }
 
@@ -528,6 +593,9 @@ export function createModels() {
   for (let v = 1; v <= 3; v++) models[`tree${v}`] = trees(v);
   models.car = car();
   models.puff = puff();
+  models.lamp = lamp();
+  models.capitol = capitol();
+  models.block = islandBlock();
   return models;
 }
 

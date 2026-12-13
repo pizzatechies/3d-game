@@ -131,6 +131,7 @@ export class Input {
   onKey(e, isDown) {
     const tag = e.target && e.target.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    if (this.a.modalOpen?.()) return;
     const k = e.key.toLowerCase();
     if (k === ' ') { this.space = isDown; e.preventDefault(); return; }
     const held = ['w', 'a', 's', 'd', 'q', 'e', 'r', 'f', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', '+', '=', '-', '_'];
@@ -151,6 +152,9 @@ export class Input {
     if (k === 'p') this.a.togglePause();
     if (k === 'v') this.a.togglePanel('views');
     if (k === 'b') this.a.togglePanel('budget');
+    if (k === 'o') this.a.togglePanel('office');
+    if (k === 'g') this.a.togglePanel('region');
+    if (k === 'n') this.a.cycleSky?.();
   }
 
   update(dt) {

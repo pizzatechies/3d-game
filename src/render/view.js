@@ -8,11 +8,13 @@ import { createModels, zoneModelKey, kitGeo } from './models.js';
 import { buildGround, buildWater, Overlay } from './terrain.js';
 import { Traffic } from './traffic.js';
 import { Smoke } from './smoke.js';
+import { addNightGlow } from '../daynight.js';
+import { Neighbors } from './neighbors.js';
 
 const DIR_ANGLE = [Math.PI / 2, 0, -Math.PI / 2, Math.PI]; // +x, +z, -x, -z
 const FACE_ANGLE = [0, Math.PI / 2, Math.PI, -Math.PI / 2];
 const WIND_ANGLE = 0.7;
-const SVC_MODEL = { [S.COAL]: 'coal', [S.WIND]: 'windTower', [S.PARK]: 'park', [S.SCHOOL]: 'school' };
+const SVC_MODEL = { [S.COAL]: 'coal', [S.WIND]: 'windTower', [S.PARK]: 'park', [S.SCHOOL]: 'school', [S.CAPITOL]: 'capitol' };
 
 const LOT_COLORS = {
   [Z.R]: [new THREE.Color('#86d97c'), new THREE.Color('#97cf72')],
@@ -42,7 +44,7 @@ export class CityView {
     this.root = new THREE.Group();
     scene.add(this.root);
     this.models = createModels();
-    this.mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+    this.mat = addNightGlow(new THREE.MeshLambertMaterial({ vertexColors: true }));
     this.pools = {};
     this.bld = new Array(N * N).fill(null);
     this.anims = new Map();
@@ -62,6 +64,8 @@ export class CityView {
     this.rail = P(kitGeo((k) => k.box(1, 0.07, 0.035, 0, 0.02, 0.47, '#ece8df')), 128);
     this.trees = [null, 1, 2, 3].map((v) => (v ? P(this.models[`tree${v}`].geo, 1024, {}) : null));
     this.rotorPool = P(this.models.windRotor.geo, 32, { receive: false });
+    this.lamps = P(this.models.lamp.geo, 256, { receive: false });
+    this.neighbors = new Neighbors(this.root, this.models.block.geo, this.mat);
 
     this.traffic = new Traffic(null, this.models.car.geo, this.mat);
     this.root.add(this.traffic.pool.mesh);
@@ -100,7 +104,7 @@ export class CityView {
     this.ground = buildGround(world);
     this.water = buildWater(world);
     this.root.add(this.ground, this.water);
-    for (const p of [this.lots, this.road, this.dash, this.curb, this.corner, this.deck, this.pillar, this.rail, this.rotorPool, ...this.trees.slice(1), ...Object.values(this.pools)]) p.clear();
+    for (const p of [this.lots, this.road, this.dash, this.curb, this.corner, this.deck, this.pillar, this.rail, this.rotorPool, this.lamps, ...this.trees.slice(1), ...Object.values(this.pools)]) p.clear();
     this.bld.fill(null);
     this.anims.clear();
     this.rotors.clear();
@@ -161,7 +165,7 @@ export class CityView {
     const bridge = isRoad && w.terrain[i] === TER.WATER;
     if (!isRoad) {
       if (!this.road.has(i)) return;
-      this.road.remove(i); this.deck.remove(i); this.pillar.remove(i);
+      this.road.remove(i); this.deck.remove(i); this.pillar.remove(i); this.lamps.remove(i);
       for (let d = 0; d < 4; d++) {
         this.dash.remove(i * 4 + d); this.curb.remove(i * 4 + d);
         this.corner.remove(i * 4 + d); this.rail.remove(i * 4 + d);
@@ -177,6 +181,13 @@ export class CityView {
       const alongX = (mask & 5) && !(mask & 10);
       this.pillar.set(i, place(px, 0, pz, alongX ? 0 : Math.PI / 2));
     } else { this.deck.remove(i); this.pillar.remove(i); }
+    // a street lamp on every other tile, on a side with a kerb
+    let lampSide = -1;
+    if (!bridge && n <= 2 && (x + z) % 2 === 0) for (let d = 0; d < 4 && lampSide < 0; d++) if (!(mask & (1 << d))) lampSide = d;
+    if (lampSide >= 0) {
+      const a = DIR_ANGLE[lampSide];
+      this.lamps.set(i, place(px + Math.sin(a) * 0.43, 0.035, pz + Math.cos(a) * 0.43, a));
+    } else this.lamps.remove(i);
     for (let d = 0; d < 4; d++) {
       const k = i * 4 + d;
       const has = mask & (1 << d);

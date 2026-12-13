@@ -5,7 +5,7 @@ export const N = 64; // map is N x N tiles
 export const TER = { GRASS: 0, WATER: 1, SAND: 2 };
 export const T = { EMPTY: 0, ROAD: 1, ZONE: 2, SVC: 3 };
 export const Z = { NONE: 0, R: 1, C: 2, I: 3 };
-export const S = { NONE: 0, COAL: 1, WIND: 2, PARK: 3, SCHOOL: 4 };
+export const S = { NONE: 0, COAL: 1, WIND: 2, PARK: 3, SCHOOL: 4, CAPITOL: 5 };
 
 export const ZONE_NAME = { 1: 'Residential', 2: 'Commercial', 3: 'Industrial' };
 
@@ -21,6 +21,7 @@ export const SERVICES = {
   [S.WIND]: { key: 'wind', name: 'Wind turbine', size: 1, cost: 600, upkeep: 12, power: 90, smog: 0 },
   [S.PARK]: { key: 'park', name: 'Park', size: 1, cost: 150, upkeep: 4, power: 0, smog: 0 },
   [S.SCHOOL]: { key: 'school', name: 'School', size: 2, cost: 1800, upkeep: 45, power: 0, smog: 0 },
+  [S.CAPITOL]: { key: 'capitol', name: 'Capitol', size: 3, cost: 6000, upkeep: 80, power: 0, smog: 0 },
 };
 
 export const COST = {
@@ -57,5 +58,6 @@ export const TOOLS = [
   { id: 'wind', name: 'Wind', key: '7', svc: S.WIND, cost: SERVICES[S.WIND].cost, hint: 'Clean power, 90 MW each. Connect it with a road.' },
   { id: 'park', name: 'Park', key: '8', svc: S.PARK, cost: SERVICES[S.PARK].cost, hint: 'Parks raise land value around them so homes and shops grow taller.' },
   { id: 'school', name: 'School', key: '9', svc: S.SCHOOL, cost: SERVICES[S.SCHOOL].cost, hint: 'Schools raise land value for homes in a wide radius.' },
+  { id: 'capitol', name: 'Capitol', key: 'c', svc: S.CAPITOL, cost: SERVICES[S.CAPITOL].cost, locked: 'president', hint: 'The seat of your presidency. Raises land value across a huge area and lifts approval.' },
   { id: 'bulldoze', name: 'Bulldoze', key: '0', cost: COST.bulldoze, hint: 'Drag to clear anything. Trees cost $2, everything else $5 a tile.' },
 ];
