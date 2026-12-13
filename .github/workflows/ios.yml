@@ -1,10 +1,29 @@
-# Builds the unsigned iPhone/iPad app on a GitHub macOS runner and attaches
-# it to the run as "gridhaven-ios" (download it from the run's Summary page).
-# Sign and install it with your Apple ID using Sideloadly or AltStore.
+# Builds the iPhone/iPad app on a GitHub macOS runner and attaches it to the
+# run as "gridhaven-ios" (download it from the run's Summary page).
+#
+# With no signing secrets it builds gridhaven-unsigned.ipa, to sign and
+# install with your Apple ID in Sideloadly or AltStore.
+#
+# With your Apple Developer account's certificate and provisioning profile
+# as repository secrets (Settings > Secrets and variables > Actions) it builds
+# gridhaven.ipa, signed and ready to install (Ad Hoc profile) or for TestFlight
+# (App Store profile). See "iPhone and iPad app" in the README.
+#   IOS_CERTIFICATE_P12        Apple Distribution certificate + key, .p12, base64
+#   IOS_CERTIFICATE_PASSWORD   the .p12's password
+#   IOS_PROVISIONING_PROFILE   the .mobileprovision, base64
+# To send App Store builds to TestFlight, run the workflow by hand with
+# "Upload to TestFlight" ticked, with these secrets too:
+#   ASC_KEY_ID, ASC_ISSUER_ID  App Store Connect API key's ID and issuer ID
+#   ASC_KEY_P8                 the key's .p8 file, as text
 name: iOS app
 
 on:
   workflow_dispatch:
+    inputs:
+      testflight:
+        description: Upload to TestFlight (needs an App Store profile and the App Store Connect key secrets)
+        type: boolean
+        default: false
   push:
     paths:
       - ios/**
@@ -18,7 +37,7 @@ permissions:
 jobs:
   ipa:
     runs-on: macos-15
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,11 +45,26 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # App Store Connect takes only builds made with a recent iOS SDK
+      - name: Use the newest Xcode
+        run: |
+          xc=$(ls -d /Applications/Xcode_*.app | grep -E '/Xcode_[0-9.]+\.app$' | sort -V | tail -1)
+          sudo xcode-select -s "$xc"
+          xcodebuild -version
       - run: brew install xcodegen
-      - run: npm run ipa
+      - name: Build the IPA
+        run: npm run ipa
+        env:
+          IOS_CERTIFICATE_P12: ${{ secrets.IOS_CERTIFICATE_P12 }}
+          IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+          IOS_PROVISIONING_PROFILE: ${{ secrets.IOS_PROVISIONING_PROFILE }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          IOS_UPLOAD: ${{ inputs.testflight && 'yes' || 'no' }}
       - uses: actions/upload-artifact@v4
         with:
           name: gridhaven-ios
-          path: dist/gridhaven-unsigned.ipa
+          path: dist/gridhaven*.ipa
           if-no-files-found: error
           retention-days: 30

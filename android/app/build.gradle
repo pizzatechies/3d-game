@@ -14,7 +14,7 @@ android {
     defaultConfig {
         applicationId 'app.gridhaven'
         minSdk 24
-        targetSdk 35
+        targetSdk 36
         versionCode parts[0] * 10000 + parts[1] * 100 + parts[2]
         versionName pkg.version
     }
@@ -29,6 +29,9 @@ android {
                 keyAlias p.keyAlias
                 keyPassword p.keyPassword
             }
+            // v2 for Android 7-8, v3 (newer, allows key rotation) on top
+            enableV2Signing true
+            enableV3Signing true
         }
     }
 

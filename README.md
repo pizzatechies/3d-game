@@ -26,11 +26,15 @@ Other ways to run it:
 
 ### Android app
 
-`npm run apk` builds `dist/gridhaven.apk`, a full-screen app that plays offline. Copy it to a phone and open it to install it. Android asks you to allow installs from that source the first time.
+`npm run apk` builds two files, both signed with your release key:
+
+- `dist/gridhaven.apk` installs straight onto a phone: copy it over and open it. Android asks you to allow installs from that source the first time.
+- `dist/gridhaven.aab` is the App Bundle that Google Play takes. In the [Play Console](https://play.google.com/console), create the app, then upload it under *Test and release*. Turn on Play App Signing when asked: your key becomes the upload key, and Google signs what players download.
 
 It needs a JDK (17 or newer) and the Android SDK: set `ANDROID_HOME`, or put `sdk.dir=...` in `android/local.properties`. Gradle comes from the wrapper in `android/`.
 
-- The first release build makes a signing key in `android/keystore/`, which git ignores. Keep it. An update installs over the old app only if it is signed with the same key.
+- The first release build makes the key in `android/keystore/`, which git ignores. Keep it and its `keystore.properties` safe, with a copy somewhere else. An update installs over the old app only if it is signed with the same key.
+- The app ID is `app.gridhaven` (`applicationId` in `android/app/build.gradle`). Play needs an ID that no other app uses; change it before your first upload if Play refuses it, since it can't change afterwards.
 - `npm run apk -- debug` builds `dist/gridhaven-debug.apk` instead, signed with your debug key.
 - To play online, open **Region** in the app and enter the address of a Gridhaven server (yours from `npm start`, or a hosted one). On the same Wi-Fi, a PC's address such as `192.168.1.20:8080` works.
 - The Android back button closes the open panel or tool. Pressed twice on the map, it leaves the game, which saves first.
@@ -38,10 +42,47 @@ It needs a JDK (17 or newer) and the Android SDK: set `ANDROID_HOME`, or put `sd
 
 ### iPhone and iPad app
 
-Apple only installs apps signed with an Apple ID, so the iOS build is an unsigned IPA that you sign when you install it.
+The *iOS app* GitHub workflow (`.github/workflows/ios.yml`) builds the app on a macOS runner whenever `ios/` changes, or when you run it by hand from the Actions tab. Download `gridhaven-ios` from the run's Summary page. On a Mac with Xcode and XcodeGen (`brew install xcodegen`), `npm run ipa` does the same build.
 
-- **Get the IPA:** the *iOS app* GitHub workflow (`.github/workflows/ios.yml`) builds it on a macOS runner whenever `ios/` changes, or when you run it by hand from the Actions tab. Download `gridhaven-ios` from the run's Summary page and unzip it to get `gridhaven-unsigned.ipa`. On a Mac with Xcode and XcodeGen (`brew install xcodegen`), `npm run ipa` builds the same file into `dist/`.
-- **Install it:** open the IPA in [Sideloadly](https://sideloadly.io/) or [AltStore](https://altstore.io/) on a Windows PC or Mac, sign in with your Apple ID, and send it to your phone over USB. With a free Apple ID the app runs for 7 days, then needs signing again; a paid Apple Developer account makes that a year.
+An iPhone installs only apps signed by an Apple developer, so there are two ways to get it on a phone.
+
+**With a free Apple ID: unsigned IPA.** With no signing secrets, the workflow builds `gridhaven-unsigned.ipa`. Open it in [Sideloadly](https://sideloadly.io/) or [AltStore](https://altstore.io/) on a Windows PC or Mac, sign in with your Apple ID, and send it to your phone over USB. With a free Apple ID the app runs for 7 days, then needs signing again.
+
+**With an Apple Developer Program membership ($99 a year): signed IPA.** Give the workflow your certificate and a provisioning profile as repository secrets, and it builds `gridhaven.ipa`, signed and ready. You can do all of this from Windows.
+
+1. **Certificate.** Make a key and a signing request (OpenSSL comes with Git for Windows):
+
+   ```bash
+   openssl req -new -newkey rsa:2048 -nodes -keyout distribution.key -out distribution.csr -subj "/CN=Pizza Technologies/O=Pizza Technologies"
+   ```
+
+   In [Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources/certificates/list), add an **Apple Distribution** certificate, upload `distribution.csr` and download `distribution.cer`. Then make the `.p12`, choosing a password when asked:
+
+   ```bash
+   openssl x509 -inform der -in distribution.cer -out distribution.pem
+   ```
+
+   ```bash
+   openssl pkcs12 -export -legacy -inkey distribution.key -in distribution.pem -out distribution.p12
+   ```
+
+2. **App ID.** Under *Identifiers*, register an App ID for the app, such as `app.gridhaven`, or one of your own if that is taken. The build takes the app's ID from the profile.
+3. **Profile.** Under *Profiles*, make one for that App ID and certificate:
+   - **Ad Hoc**: installs straight onto the iPhones you list. Add each phone under *Devices* first, by its UDID (Finder, iTunes or Sideloadly shows it). Install the IPA with Sideloadly, Apple Configurator or Finder, or share it through a site such as Diawi.
+   - **App Store Connect**: for TestFlight, where testers install the app from Apple's TestFlight app with no UDIDs, and for the App Store.
+4. **Secrets.** In the GitHub repository, under *Settings > Secrets and variables > Actions*, add:
+   - `IOS_CERTIFICATE_P12`: `distribution.p12` in base64 (`base64 -w0 distribution.p12` in Git Bash);
+   - `IOS_CERTIFICATE_PASSWORD`: its password;
+   - `IOS_PROVISIONING_PROFILE`: the `.mobileprovision` in base64.
+5. **Build.** Run the workflow from the Actions tab. `gridhaven.ipa` is in the run's `gridhaven-ios` download.
+
+**TestFlight.** First create the app in [App Store Connect](https://appstoreconnect.apple.com/) (*Apps > +*) with the same bundle ID, and use an App Store profile. Then make an API key under *Users and Access > Integrations* with the App Manager role, and add three more secrets:
+- `ASC_KEY_ID`: the key's ID;
+- `ASC_ISSUER_ID`: the issuer ID shown above the keys;
+- `ASC_KEY_P8`: the downloaded `.p8` file's text.
+
+Run the workflow by hand with **Upload to TestFlight** ticked. Each run gets its own build number (`10200.7` is version 1.2.0, run 7), so you can upload as often as you like.
+
 - **With Xcode:** after `npm run ipa` (or `cd ios && xcodegen generate`), open `ios/Gridhaven.xcodeproj`, choose your team under *Signing & Capabilities*, and run it on your phone.
 - The app works offline, keeps the screen on and saves when you leave it. To play online, enter a Gridhaven server address in **Region**, as on Android.
 

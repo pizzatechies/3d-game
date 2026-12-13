@@ -1,6 +1,9 @@
-// Build the Android app: web build -> android assets -> Gradle -> dist/gridhaven.apk
+// Build the Android app: web build -> android assets -> Gradle ->
+// dist/gridhaven.apk and dist/gridhaven.aab
 //
-//   npm run apk            signed release APK (makes a signing key the first time)
+//   npm run apk            release APK (install it directly) and App Bundle
+//                          (upload it to Google Play), both signed with your
+//                          release key; makes the key the first time
 //   npm run apk -- debug   debug APK (debuggable, signed with the debug key)
 //
 // Needs a JDK (17+) and the Android SDK (ANDROID_HOME, or sdk.dir in
@@ -44,10 +47,15 @@ if (!debug) {
 
 // 5. Gradle
 const gradlew = process.platform === 'win32' ? 'gradlew.bat' : './gradlew';
-run(gradlew, [debug ? 'assembleDebug' : 'assembleRelease', '--console=plain'], ANDROID);
+run(gradlew, debug ? ['assembleDebug', '--console=plain'] : ['assembleRelease', 'bundleRelease', '--console=plain'], ANDROID);
 
-const kind = debug ? 'debug' : 'release';
-const out = join(ANDROID, 'app', 'build', 'outputs', 'apk', kind, `app-${kind}.apk`);
-const dest = join(ROOT, 'dist', debug ? 'gridhaven-debug.apk' : 'gridhaven.apk');
-copyFileSync(out, dest);
-console.log(`apk: ${dest}`);
+const outputs = join(ANDROID, 'app', 'build', 'outputs');
+const copies = debug
+  ? [[join(outputs, 'apk', 'debug', 'app-debug.apk'), 'gridhaven-debug.apk']]
+  : [[join(outputs, 'apk', 'release', 'app-release.apk'), 'gridhaven.apk'],
+    [join(outputs, 'bundle', 'release', 'app-release.aab'), 'gridhaven.aab']];
+mkdirSync(join(ROOT, 'dist'), { recursive: true });
+for (const [from, name] of copies) {
+  copyFileSync(from, join(ROOT, 'dist', name));
+  console.log(`apk: ${join(ROOT, 'dist', name)}`);
+}
