@@ -5,31 +5,16 @@
 //
 // Needs a JDK (17+) and the Android SDK (ANDROID_HOME, or sdk.dir in
 // android/local.properties). Gradle itself comes from the wrapper.
-import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { copyFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { ROOT, packWeb, run } from './app-web.mjs';
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ANDROID = join(ROOT, 'android');
-const WWW = join(ANDROID, 'app', 'src', 'main', 'assets', 'www');
 const debug = process.argv.includes('debug');
-const run = (cmd, args, cwd = ROOT) => execFileSync(cmd, args, { cwd, stdio: 'inherit', env: process.env });
 
-// 1. the web game, as one HTML file
-run(process.execPath, [join(ROOT, 'scripts', 'build.mjs')]);
-
-// 2. into the app's assets, with the fonts bundled instead of loaded from Google
-rmSync(WWW, { recursive: true, force: true });
-mkdirSync(join(WWW, 'fonts'), { recursive: true });
-let html = readFileSync(join(ROOT, 'dist', 'index.html'), 'utf8');
-const before = html.length;
-html = html.replace(/<link[^>]+fonts\.(googleapis|gstatic)\.com[^>]*>\s*/g, '');
-if (html.length === before) console.warn('apk: no Google Fonts links found to replace');
-html = html.replace('</head>', '<link rel="stylesheet" href="fonts/fonts.css">\n</head>');
-writeFileSync(join(WWW, 'index.html'), html);
-for (const f of readdirSync(join(ANDROID, 'fonts'))) copyFileSync(join(ANDROID, 'fonts', f), join(WWW, 'fonts', f));
+// 1-2. the web game, with bundled fonts, into the app's assets
+packWeb(join(ANDROID, 'app', 'src', 'main', 'assets', 'www'));
 
 // 3. Android SDK location
 const local = join(ANDROID, 'local.properties');

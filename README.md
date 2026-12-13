@@ -34,6 +34,15 @@ It needs a JDK (17 or newer) and the Android SDK: set `ANDROID_HOME`, or put `sd
 - The Android back button closes the open panel or tool. Pressed twice on the map, it leaves the game, which saves first.
 - The Android project is in `android/`; you can also open it in Android Studio.
 
+### iPhone and iPad app
+
+Apple only installs apps signed with an Apple ID, so the iOS build is an unsigned IPA that you sign when you install it.
+
+- **Get the IPA:** the *iOS app* GitHub workflow (`.github/workflows/ios.yml`) builds it on a macOS runner whenever `ios/` changes, or when you run it by hand from the Actions tab. Download `gridhaven-ios` from the run's Summary page and unzip it to get `gridhaven-unsigned.ipa`. On a Mac with Xcode and XcodeGen (`brew install xcodegen`), `npm run ipa` builds the same file into `dist/`.
+- **Install it:** open the IPA in [Sideloadly](https://sideloadly.io/) or [AltStore](https://altstore.io/) on a Windows PC or Mac, sign in with your Apple ID, and send it to your phone over USB. With a free Apple ID the app runs for 7 days, then needs signing again; a paid Apple Developer account makes that a year.
+- **With Xcode:** after `npm run ipa` (or `cd ios && xcodegen generate`), open `ios/Gridhaven.xcodeproj`, choose your team under *Signing & Capabilities*, and run it on your phone.
+- The app works offline, keeps the screen on and saves when you leave it. To play online, enter a Gridhaven server address in **Region**, as on Android.
+
 ## How it plays
 
 - **Found your city.** The first time you play, you name the city and its mayor and choose a starter town or empty land. Rename either one from the city menu (click the city name).
@@ -136,7 +145,9 @@ When the connection drops, the game keeps going on the last thing it heard from 
 | `src/ui.js`, `style.css` | HUD, panels and dialogs |
 | `server/index.mjs` | Static file server and region document store over WebSocket |
 | `public/` | App manifest, icon and offline service worker (copied into `dist/`) |
-| `android/`, `scripts/apk.mjs` | Android app: a full-screen WebView around the built game, with bundled fonts |
+| `android/`, `scripts/apk.mjs` | Android app: a full-screen WebView around the built game |
+| `ios/`, `scripts/ipa.mjs` | iPhone/iPad app: a SwiftUI shell with a WebKit view (XcodeGen spec) |
+| `scripts/app-web.mjs`, `apps/fonts/` | Packs the built game with its fonts for both apps |
 
 Checks:
 

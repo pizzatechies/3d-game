@@ -9,7 +9,8 @@
     "serve": "node server/index.mjs",
     "check": "node scripts/sim-check.mjs",
     "check:politics": "node scripts/politics-check.mjs",
-    "apk": "node scripts/apk.mjs"
+    "apk": "node scripts/apk.mjs",
+    "ipa": "node scripts/ipa.mjs"
   },
   "repository": {
     "type": "git",

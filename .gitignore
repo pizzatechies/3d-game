@@ -10,3 +10,7 @@ android/app/build/
 android/app/src/main/assets/www/
 android/local.properties
 android/keystore/
+# iOS build (see scripts/ipa.mjs)
+ios/www/
+ios/build/
+ios/Gridhaven.xcodeproj/
