@@ -1,4 +1,4 @@
-// Tessaburg plays in landscape. The Android and iOS apps lock the screen
+// Civitas plays in landscape. The Android and iOS apps lock the screen
 // sideways themselves; in a phone's browser held upright this asks the player
 // to turn the phone, and where the browser allows it, offers full screen
 // locked to landscape. The player can still choose to play upright.

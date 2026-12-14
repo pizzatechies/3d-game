@@ -2,7 +2,7 @@
 #   brew install xcodegen && cd ios && xcodegen generate
 # (npm run ipa does this for you). The game itself goes in www/, made by
 # scripts/ipa.mjs from the web build.
-name: Tessaburg
+name: Civitas
 options:
   bundleIdPrefix: app.gridhaven
   deploymentTarget:
@@ -13,11 +13,11 @@ settings:
     MARKETING_VERSION: "1.3.0"
     CURRENT_PROJECT_VERSION: "10300"
 targets:
-  Tessaburg:
+  Civitas:
     type: application
     platform: iOS
     sources:
-      - path: Tessaburg
+      - path: Civitas
       - path: www
         type: folder
         buildPhase: resources
@@ -26,8 +26,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.gridhaven
-        PRODUCT_NAME: Tessaburg
-        INFOPLIST_FILE: Tessaburg/Info.plist
+        PRODUCT_NAME: Civitas
+        INFOPLIST_FILE: Civitas/Info.plist
         GENERATE_INFOPLIST_FILE: NO
         TARGETED_DEVICE_FAMILY: "1,2"
         SWIFT_VERSION: "5.0"

@@ -261,7 +261,7 @@ export class SocketStore extends BaseStore {
 
 // Find the online backend this copy of the game can use, if any.
 // Resolves { kind, make() } or null.
-// A Tessaburg server picked by address (the Android app has no page server
+// A Civitas server picked by address (the Android app has no page server
 // of its own). Accepts host[:port], http(s):// or ws(s):// forms.
 const SERVER_KEY = 'gridhaven-server';
 export function savedServer() { try { return localStorage.getItem(SERVER_KEY) || ''; } catch { return ''; } }
@@ -283,7 +283,7 @@ export function serverBackend(srv) {
   return { kind: 'server', remote: srv.label, make: () => new SocketStore(srv.ws) };
 }
 
-// Is a Tessaburg server answering at this address?
+// Is a Civitas server answering at this address?
 export function probeServer(srv, ms = 5000) {
   return new Promise((resolve) => {
     let done = false;

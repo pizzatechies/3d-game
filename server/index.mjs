@@ -1,4 +1,4 @@
-// Tessaburg server: serves the built game and hosts online regions.
+// Civitas server: serves the built game and hosts online regions.
 //
 //   npm start            (builds dist/ first, then listens on $PORT or 8080)
 //
@@ -236,4 +236,4 @@ for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, async () => { await per
 
 load();
 if (!existsSync(join(DIST, 'index.html'))) console.warn('dist/index.html is missing: run `npm run build` first.');
-server.listen(PORT, () => console.log(`Tessaburg server on http://localhost:${PORT}`));
+server.listen(PORT, () => console.log(`Civitas server on http://localhost:${PORT}`));

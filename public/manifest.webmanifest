@@ -1,6 +1,6 @@
 {
-  "name": "Tessaburg",
-  "short_name": "Tessaburg",
+  "name": "Civitas",
+  "short_name": "Civitas",
   "description": "A 3D city-building game. Plays offline; link cities with friends online.",
   "start_url": "./",
   "display": "standalone",

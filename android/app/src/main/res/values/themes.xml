@@ -2,7 +2,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <color name="sky">#8FD0FF</color>
     <color name="icon_bg">#8FD0FF</color>
-    <style name="Theme.Tessaburg" parent="android:Theme.Material.Light.NoActionBar">
+    <style name="Theme.Civitas" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/sky</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>

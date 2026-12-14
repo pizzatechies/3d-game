@@ -13,4 +13,4 @@ android/keystore/
 # iOS build (see scripts/ipa.mjs)
 ios/www/
 ios/build/
-ios/Tessaburg.xcodeproj/
+ios/Civitas.xcodeproj/

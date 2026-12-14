@@ -1,5 +1,5 @@
 // Build the Android app: web build -> android assets -> Gradle ->
-// dist/tessaburg.apk and dist/tessaburg.aab
+// dist/civitas.apk and dist/civitas.aab
 //
 //   npm run apk            release APK (install it directly) and App Bundle
 //                          (upload it to Google Play), both signed with your
@@ -39,7 +39,7 @@ if (!debug) {
     const pass = randomBytes(18).toString('base64url');
     run('keytool', ['-genkeypair', '-v', '-keystore', join(dir, 'gridhaven-release.jks'), '-alias', 'gridhaven',
       '-keyalg', 'RSA', '-keysize', '2048', '-validity', '10000', '-storepass', pass, '-keypass', pass,
-      '-dname', 'CN=Tessaburg, O=Pizza Technologies']);
+      '-dname', 'CN=Civitas, O=Pizza Technologies']);
     writeFileSync(props, `storeFile=gridhaven-release.jks\nstorePassword=${pass}\nkeyAlias=gridhaven\nkeyPassword=${pass}\n`);
     console.log('apk: made a signing key in android/keystore/. Keep it: updates must be signed with the same key.');
   }
@@ -51,9 +51,9 @@ run(gradlew, debug ? ['assembleDebug', '--console=plain'] : ['assembleRelease', 
 
 const outputs = join(ANDROID, 'app', 'build', 'outputs');
 const copies = debug
-  ? [[join(outputs, 'apk', 'debug', 'app-debug.apk'), 'tessaburg-debug.apk']]
-  : [[join(outputs, 'apk', 'release', 'app-release.apk'), 'tessaburg.apk'],
-    [join(outputs, 'bundle', 'release', 'app-release.aab'), 'tessaburg.aab']];
+  ? [[join(outputs, 'apk', 'debug', 'app-debug.apk'), 'civitas-debug.apk']]
+  : [[join(outputs, 'apk', 'release', 'app-release.apk'), 'civitas.apk'],
+    [join(outputs, 'bundle', 'release', 'app-release.aab'), 'civitas.aab']];
 mkdirSync(join(ROOT, 'dist'), { recursive: true });
 for (const [from, name] of copies) {
   copyFileSync(from, join(ROOT, 'dist', name));

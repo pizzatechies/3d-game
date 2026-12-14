@@ -25,7 +25,7 @@ export class World {
     this.value = new Float32Array(c);
     this.unhappy = new Uint8Array(c);
 
-    this.name = 'Tessaburg';
+    this.name = 'Civitas';
     this.funds = 25000;
     this.tax = 9;
     this.tick = 0;

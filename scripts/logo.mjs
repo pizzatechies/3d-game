@@ -1,4 +1,4 @@
-// Tessaburg's logo, drawn once here and written out everywhere it shows:
+// Civitas's logo, drawn once here and written out everywhere it shows:
 //   public/icon.svg                      favicon and install icon (sky tile)
 //   index.html  #ghMark                  the mark alone (top bar, splash)
 //   android/…/drawable/ic_launcher_*.xml adaptive icon layers and themed icon
@@ -280,7 +280,7 @@ if (!process.argv.includes('--no-png')) {
     await shot(iconSvgFull(22), px, join(res, `mipmap-${dir}`, 'ic_launcher.png'), { transparent: true });
     await shot(iconSvgFull(0), px, join(res, `mipmap-${dir}`, 'ic_launcher_round.png'), { transparent: true, round: true });
   }
-  await shot(iconSvgFull(0), 1024, join(ROOT, 'ios', 'Tessaburg', 'Assets.xcassets', 'AppIcon.appiconset', 'icon-1024.png'));
+  await shot(iconSvgFull(0), 1024, join(ROOT, 'ios', 'Civitas', 'Assets.xcassets', 'AppIcon.appiconset', 'icon-1024.png'));
   await shot(iconSvgFull(0), 180, join(ROOT, 'public', 'apple-touch-icon.png'));
   await shot(iconSvgFull(28), 192, join(ROOT, 'public', 'icon-192.png'), { transparent: true });
   await shot(iconSvgFull(28), 512, join(ROOT, 'public', 'icon-512.png'), { transparent: true });

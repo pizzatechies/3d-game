@@ -1,11 +1,11 @@
-// Tessaburg for iPhone and iPad: the web game (bundled in www/) in a
+// Civitas for iPhone and iPad: the web game (bundled in www/) in a
 // full-screen WebKit view. The game runs offline; online regions need a
-// Tessaburg server, which the player picks in the game's Region panel.
+// Civitas server, which the player picks in the game's Region panel.
 import SwiftUI
 import WebKit
 
 @main
-struct TessaburgApp: App {
+struct CivitasApp: App {
     @Environment(\.scenePhase) private var phase
     private let game = GameModel()
 
