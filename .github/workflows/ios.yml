@@ -1,12 +1,12 @@
 # Builds the iPhone/iPad app on a GitHub macOS runner and attaches it to the
-# run as "gridhaven-ios" (download it from the run's Summary page).
+# run as "tessaburg-ios" (download it from the run's Summary page).
 #
-# With no signing secrets it builds gridhaven-unsigned.ipa, to sign and
+# With no signing secrets it builds tessaburg-unsigned.ipa, to sign and
 # install with your Apple ID in Sideloadly or AltStore.
 #
 # With your Apple Developer account's certificate and provisioning profile
 # as repository secrets (Settings > Secrets and variables > Actions) it builds
-# gridhaven.ipa, signed and ready to install (Ad Hoc profile) or for TestFlight
+# tessaburg.ipa, signed and ready to install (Ad Hoc profile) or for TestFlight
 # (App Store profile). See "iPhone and iPad app" in the README.
 #   IOS_CERTIFICATE_P12        Apple Distribution certificate + key, .p12, base64
 #   IOS_CERTIFICATE_PASSWORD   the .p12's password
@@ -64,7 +64,7 @@ jobs:
           IOS_UPLOAD: ${{ inputs.testflight && 'yes' || 'no' }}
       - uses: actions/upload-artifact@v4
         with:
-          name: gridhaven-ios
-          path: dist/gridhaven*.ipa
+          name: tessaburg-ios
+          path: dist/tessaburg*.ipa
           if-no-files-found: error
           retention-days: 30

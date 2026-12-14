@@ -1,6 +1,6 @@
-// Keeps Gridhaven playable offline: the game is one HTML file, so caching
+// Keeps Tessaburg playable offline: the game is one HTML file, so caching
 // it (plus the web fonts) is all it takes.
-const CACHE = 'gridhaven-v3';
+const CACHE = 'tessaburg-v4';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {

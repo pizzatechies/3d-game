@@ -1,6 +1,6 @@
 {
-  "name": "Gridhaven",
-  "short_name": "Gridhaven",
+  "name": "Tessaburg",
+  "short_name": "Tessaburg",
   "description": "A 3D city-building game. Plays offline; link cities with friends online.",
   "start_url": "./",
   "display": "standalone",

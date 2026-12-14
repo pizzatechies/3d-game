@@ -17,6 +17,8 @@ import { findBackend, parseServer, saveServer, serverBackend, probeServer } from
 import { personName, townName } from './names.js';
 import { initRotateHint } from './rotate.js';
 
+// storage keys (and the gridhaven* hooks the apps call) keep the game's
+// first name, so cities saved before the rename still load
 const SAVE_KEY = 'gridhaven-save-v1';
 const STEP_MS = [Infinity, 260, 110, 45];
 const SKY_SPEED = [0, 1, 2, 3.5];
@@ -186,7 +188,7 @@ const actions = {
     const srv = parseServer(t);
     if (!srv) { ui.toast('That server address does not look right.', 'warn'); return; }
     ui.toast(`Checking ${srv.label}…`, 'info', 2500);
-    if (!(await probeServer(srv))) { ui.toast(`No Gridhaven server answered at ${srv.label}.`, 'warn', 5000); return; }
+    if (!(await probeServer(srv))) { ui.toast(`No Tessaburg server answered at ${srv.label}.`, 'warn', 5000); return; }
     saveServer(srv.label);
     region.setBackend(serverBackend(srv));
     ui.toast(`Connected to ${srv.label}. Create a region or join a friend's.`, 'good', 5000);

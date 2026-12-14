@@ -291,7 +291,7 @@ export class UI {
       this.a.setTax(+e.target.value);
       $('taxOut').textContent = `${e.target.value}%`;
     }
-    if (e.target.id === 'nameInput') this.a.rename(e.target.value.trim() || 'Gridhaven');
+    if (e.target.id === 'nameInput') this.a.rename(e.target.value.trim() || 'Tessaburg');
     if (e.target.id === 'mayorInput') this.a.renameMayor(e.target.value.trim() || 'Mayor');
   }
 
@@ -457,8 +457,8 @@ export class UI {
       h = `<p class="hint">Play with friends: create an online region and share its code, or join theirs. Your city keeps working offline and syncs when you are back.</p>
         <div class="btnrow"><button class="btn primary" data-act="rg-create" ${can ? '' : 'disabled'}>Create online region</button></div>
         <form id="joinForm" class="joinrow"><input id="joinCode" maxlength="40" placeholder="Code, e.g. MAPLE-RIVER-482" autocomplete="off" ${can ? '' : 'disabled'}><button class="btn" ${can ? '' : 'disabled'}>Join</button></form>
-        ${can ? '' : `<p class="hint">${rg.backendKnown ? (this.a.canPickServer() ? 'To play online, connect to a Gridhaven server below.' : 'Online play needs the game opened from its shared Claude link, or from the Gridhaven server (npm start).') : 'Looking for the online service…'}</p>`}
-        ${rg.backendKnown && this.a.canPickServer() && (!rg.backend || rg.backend.remote) ? `<form id="serverForm" class="joinrow"><input id="serverAddr" maxlength="200" placeholder="Server, e.g. my-gridhaven.onrender.com" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(rg.backend?.remote || '')}"><button class="btn">${rg.backend ? 'Change' : 'Connect'}</button></form>
+        ${can ? '' : `<p class="hint">${rg.backendKnown ? (this.a.canPickServer() ? 'To play online, connect to a Tessaburg server below.' : 'Online play needs the game opened from its shared Claude link, or from the Tessaburg server (npm start).') : 'Looking for the online service…'}</p>`}
+        ${rg.backendKnown && this.a.canPickServer() && (!rg.backend || rg.backend.remote) ? `<form id="serverForm" class="joinrow"><input id="serverAddr" maxlength="200" placeholder="Server, e.g. my-tessaburg.onrender.com" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(rg.backend?.remote || '')}"><button class="btn">${rg.backend ? 'Change' : 'Connect'}</button></form>
         <p class="hint">${rg.backend ? `Server: ${esc(rg.backend.remote)}. Clear the box and press Change to play offline only.` : 'Run your own with npm start, or use one a friend shares.'}</p>` : ''}`;
     }
     $('rgHead').innerHTML = h;

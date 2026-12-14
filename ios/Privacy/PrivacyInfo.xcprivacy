@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- Gridhaven's privacy manifest: no tracking, nothing collected by the app's
+<!-- Tessaburg's privacy manifest: no tracking, nothing collected by the app's
      makers, and none of the APIs Apple asks a reason for. The game's saves stay
      on the device; online regions go only to the server the player enters. -->
 <plist version="1.0">

@@ -23,8 +23,8 @@ import android.widget.Toast;
 import android.window.OnBackInvokedDispatcher;
 
 /**
- * Gridhaven for Android: the web game (bundled in assets/www) in a full-screen
- * WebView. The game runs offline; online regions need a Gridhaven server,
+ * Tessaburg for Android: the web game (bundled in assets/www) in a full-screen
+ * WebView. The game runs offline; online regions need a Tessaburg server,
  * which the player picks in the game's Region panel.
  */
 public class MainActivity extends Activity {

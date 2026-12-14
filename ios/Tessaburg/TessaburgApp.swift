@@ -1,11 +1,11 @@
-// Gridhaven for iPhone and iPad: the web game (bundled in www/) in a
+// Tessaburg for iPhone and iPad: the web game (bundled in www/) in a
 // full-screen WebKit view. The game runs offline; online regions need a
-// Gridhaven server, which the player picks in the game's Region panel.
+// Tessaburg server, which the player picks in the game's Region panel.
 import SwiftUI
 import WebKit
 
 @main
-struct GridhavenApp: App {
+struct TessaburgApp: App {
     @Environment(\.scenePhase) private var phase
     private let game = GameModel()
 

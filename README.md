@@ -1,4 +1,6 @@
-# Gridhaven
+# Tessaburg
+
+The name joins *tessera*, a mosaic tile, and *burg*, a town: a city built tile by tile.
 
 A small 3D city-building game that runs in the browser. You name your city and its mayor, then lay roads, zone homes, shops and industry, keep the power on, and watch a low-poly town grow into a skyline. The sun sets, windows and street lamps light up, and cars drive with their headlights on.
 
@@ -8,7 +10,7 @@ Homes are detailed houses on landscaped lots: colonial, ranch, craftsman, Cape C
 
 Built by [Pizza Technologies](https://pizzatechnologies.dpdns.org/) with [three.js](https://threejs.org/). All models and materials are made in code, so the game needs no art files. It also comes as an Android app and an iPhone/iPad app.
 
-Gridhaven plays in landscape. The apps lock the screen sideways; in a phone's browser held upright, the game asks you to turn the phone, or offers full screen locked sideways where the browser allows it.
+Tessaburg plays in landscape. The apps lock the screen sideways; in a phone's browser held upright, the game asks you to turn the phone, or offers full screen locked sideways where the browser allows it.
 
 ## Play
 
@@ -17,7 +19,7 @@ npm install
 npm start
 ```
 
-Then open http://localhost:8080. `npm start` builds the game and runs the Gridhaven server, which also hosts online regions for your friends. They connect to the same address.
+Then open http://localhost:8080. `npm start` builds the game and runs the Tessaburg server, which also hosts online regions for your friends. They connect to the same address.
 
 Other ways to run it:
 
@@ -28,27 +30,27 @@ Other ways to run it:
 
 `npm run apk` builds two files, both signed with your release key:
 
-- `dist/gridhaven.apk` installs straight onto a phone: copy it over and open it. Android asks you to allow installs from that source the first time.
-- `dist/gridhaven.aab` is the App Bundle that Google Play takes. In the [Play Console](https://play.google.com/console), create the app, then upload it under *Test and release*. Turn on Play App Signing when asked: your key becomes the upload key, and Google signs what players download.
+- `dist/tessaburg.apk` installs straight onto a phone: copy it over and open it. Android asks you to allow installs from that source the first time.
+- `dist/tessaburg.aab` is the App Bundle that Google Play takes. In the [Play Console](https://play.google.com/console), create the app, then upload it under *Test and release*. Turn on Play App Signing when asked: your key becomes the upload key, and Google signs what players download.
 
 It needs a JDK (17 or newer) and the Android SDK: set `ANDROID_HOME`, or put `sdk.dir=...` in `android/local.properties`. Gradle comes from the wrapper in `android/`.
 
 - The first release build makes the key in `android/keystore/`, which git ignores. Keep it and its `keystore.properties` safe, with a copy somewhere else. An update installs over the old app only if it is signed with the same key.
-- The app ID is `app.gridhaven` (`applicationId` in `android/app/build.gradle`). Play needs an ID that no other app uses; change it before your first upload if Play refuses it, since it can't change afterwards.
-- `npm run apk -- debug` builds `dist/gridhaven-debug.apk` instead, signed with your debug key.
-- To play online, open **Region** in the app and enter the address of a Gridhaven server (yours from `npm start`, or a hosted one). On the same Wi-Fi, a PC's address such as `192.168.1.20:8080` works.
+- The app ID is `app.gridhaven` (`applicationId` in `android/app/build.gradle`), from the game's first name, kept so that installed copies update in place and keep their cities. Play needs an ID that no other app uses, and it can't change after the first upload, so this is the moment to pick your own if you'd rather, such as one based on your web domain. A new ID installs as a separate app.
+- `npm run apk -- debug` builds `dist/tessaburg-debug.apk` instead, signed with your debug key.
+- To play online, open **Region** in the app and enter the address of a Tessaburg server (yours from `npm start`, or a hosted one). On the same Wi-Fi, a PC's address such as `192.168.1.20:8080` works.
 - The Android back button closes the open panel or tool. Pressed twice on the map, it leaves the game, which saves first.
 - The Android project is in `android/`; you can also open it in Android Studio.
 
 ### iPhone and iPad app
 
-The *iOS app* GitHub workflow (`.github/workflows/ios.yml`) builds the app on a macOS runner whenever `ios/` changes, or when you run it by hand from the Actions tab. Download `gridhaven-ios` from the run's Summary page. On a Mac with Xcode and XcodeGen (`brew install xcodegen`), `npm run ipa` does the same build.
+The *iOS app* GitHub workflow (`.github/workflows/ios.yml`) builds the app on a macOS runner whenever `ios/` changes, or when you run it by hand from the Actions tab. Download `tessaburg-ios` from the run's Summary page. On a Mac with Xcode and XcodeGen (`brew install xcodegen`), `npm run ipa` does the same build.
 
 An iPhone installs only apps signed by an Apple developer, so there are two ways to get it on a phone.
 
-**With a free Apple ID: unsigned IPA.** With no signing secrets, the workflow builds `gridhaven-unsigned.ipa`. Open it in [Sideloadly](https://sideloadly.io/) or [AltStore](https://altstore.io/) on a Windows PC or Mac, sign in with your Apple ID, and send it to your phone over USB. With a free Apple ID the app runs for 7 days, then needs signing again.
+**With a free Apple ID: unsigned IPA.** With no signing secrets, the workflow builds `tessaburg-unsigned.ipa`. Open it in [Sideloadly](https://sideloadly.io/) or [AltStore](https://altstore.io/) on a Windows PC or Mac, sign in with your Apple ID, and send it to your phone over USB. With a free Apple ID the app runs for 7 days, then needs signing again.
 
-**With an Apple Developer Program membership ($99 a year): signed IPA.** Give the workflow your certificate and a provisioning profile as repository secrets, and it builds `gridhaven.ipa`, signed and ready. You can do all of this from Windows.
+**With an Apple Developer Program membership ($99 a year): signed IPA.** Give the workflow your certificate and a provisioning profile as repository secrets, and it builds `tessaburg.ipa`, signed and ready. You can do all of this from Windows.
 
 1. **Certificate.** Make a key and a signing request (OpenSSL comes with Git for Windows):
 
@@ -74,7 +76,7 @@ An iPhone installs only apps signed by an Apple developer, so there are two ways
    - `IOS_CERTIFICATE_P12`: `distribution.p12` in base64 (`base64 -w0 distribution.p12` in Git Bash);
    - `IOS_CERTIFICATE_PASSWORD`: its password;
    - `IOS_PROVISIONING_PROFILE`: the `.mobileprovision` in base64.
-5. **Build.** Run the workflow from the Actions tab. `gridhaven.ipa` is in the run's `gridhaven-ios` download.
+5. **Build.** Run the workflow from the Actions tab. `tessaburg.ipa` is in the run's `tessaburg-ios` download.
 
 **TestFlight.** First create the app in [App Store Connect](https://appstoreconnect.apple.com/) (*Apps > +*) with the same bundle ID, and use an App Store profile. Then make an API key under *Users and Access > Integrations* with the App Manager role, and add three more secrets:
 - `ASC_KEY_ID`: the key's ID;
@@ -83,8 +85,8 @@ An iPhone installs only apps signed by an Apple developer, so there are two ways
 
 Run the workflow by hand with **Upload to TestFlight** ticked. Each run gets its own build number (`10200.7` is version 1.2.0, run 7), so you can upload as often as you like.
 
-- **With Xcode:** after `npm run ipa` (or `cd ios && xcodegen generate`), open `ios/Gridhaven.xcodeproj`, choose your team under *Signing & Capabilities*, and run it on your phone.
-- The app works offline, keeps the screen on and saves when you leave it. To play online, enter a Gridhaven server address in **Region**, as on Android.
+- **With Xcode:** after `npm run ipa` (or `cd ios && xcodegen generate`), open `ios/Tessaburg.xcodeproj`, choose your team under *Signing & Capabilities*, and run it on your phone.
+- The app works offline, keeps the screen on and saves when you leave it. To play online, enter a Tessaburg server address in **Region**, as on Android.
 
 ## How it plays
 

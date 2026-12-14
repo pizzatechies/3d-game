@@ -11,4 +11,4 @@ const ctx = await esbuild.context({
 await ctx.watch();
 const port = Number(process.env.PORT || 8000);
 const { hosts } = await ctx.serve({ servedir: '.', port });
-console.log(`Gridhaven dev server: http://${hosts[0] === '0.0.0.0' ? 'localhost' : hosts[0]}:${port}`);
+console.log(`Tessaburg dev server: http://${hosts[0] === '0.0.0.0' ? 'localhost' : hosts[0]}:${port}`);

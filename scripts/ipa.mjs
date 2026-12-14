@@ -5,10 +5,10 @@
 // Runs on a Mac with Xcode and XcodeGen (brew install xcodegen). GitHub
 // Actions runs the same script (.github/workflows/ios.yml).
 //
-// Unsigned (no signing settings): dist/gridhaven-unsigned.ipa, to sign and
+// Unsigned (no signing settings): dist/tessaburg-unsigned.ipa, to sign and
 // install with your Apple ID in Sideloadly or AltStore.
 //
-// Signed: dist/gridhaven.ipa, signed with your Apple Developer account. Give
+// Signed: dist/tessaburg.ipa, signed with your Apple Developer account. Give
 // it a provisioning profile and, unless the certificate is already in your
 // keychain, the certificate:
 //   IOS_PROVISIONING_PROFILE   the .mobileprovision file, base64 (or IOS_PROFILE_PATH: its path)
@@ -53,14 +53,14 @@ run('xcodegen', ['generate', '--spec', 'project.yml'], IOS);
 mkdirSync(DIST, { recursive: true });
 const derived = join(IOS, 'build');
 rmSync(derived, { recursive: true, force: true });
-const xcode = ['-project', 'Gridhaven.xcodeproj', '-scheme', 'Gridhaven', '-configuration', 'Release',
+const xcode = ['-project', 'Tessaburg.xcodeproj', '-scheme', 'Tessaburg', '-configuration', 'Release',
   '-destination', 'generic/platform=iOS', '-derivedDataPath', derived,
   `MARKETING_VERSION=${version}`, `CURRENT_PROJECT_VERSION=${build}`];
 
 const signed = !!(env.IOS_PROVISIONING_PROFILE || env.IOS_PROFILE_PATH);
 if (!signed) unsigned();
 else {
-  const tmp = mkdtempSync(join(env.RUNNER_TEMP || tmpdir(), 'gridhaven-sign-'));
+  const tmp = mkdtempSync(join(env.RUNNER_TEMP || tmpdir(), 'tessaburg-sign-'));
   const made = { keychain: null };
   try { signedBuild(tmp, made); } finally {
     const kc = made.keychain;
@@ -75,12 +75,12 @@ else {
 function unsigned() {
   run('xcodebuild', [...xcode, '-sdk', 'iphoneos',
     'CODE_SIGNING_ALLOWED=NO', 'CODE_SIGNING_REQUIRED=NO', 'CODE_SIGN_IDENTITY=', 'build'], IOS);
-  const app = join(derived, 'Build', 'Products', 'Release-iphoneos', 'Gridhaven.app');
+  const app = join(derived, 'Build', 'Products', 'Release-iphoneos', 'Tessaburg.app');
   if (!existsSync(app)) { console.error(`ipa: ${app} was not built`); process.exit(1); }
   const pkg = join(derived, 'ipa');
   mkdirSync(join(pkg, 'Payload'), { recursive: true });
   run('cp', ['-R', app, join(pkg, 'Payload')]);
-  const dest = join(DIST, 'gridhaven-unsigned.ipa');
+  const dest = join(DIST, 'tessaburg-unsigned.ipa');
   rmSync(dest, { force: true });
   run('zip', ['-qry', dest, 'Payload'], pkg);
   console.log(`ipa: ${dest} (unsigned, version ${version} build ${build})`);
@@ -115,7 +115,7 @@ function signedBuild(tmp, made) {
   if (env.IOS_CERTIFICATE_P12) {
     const p12 = join(tmp, 'cert.p12');
     writeFileSync(p12, Buffer.from(env.IOS_CERTIFICATE_P12, 'base64'));
-    const path = join(tmp, 'gridhaven-signing.keychain-db');
+    const path = join(tmp, 'tessaburg-signing.keychain-db');
     const pass = randomBytes(18).toString('base64url');
     const before = [...out('security', ['list-keychains', '-d', 'user']).matchAll(/"([^"]+)"/g)].map((m) => m[1]);
     out('security', ['create-keychain', '-p', pass, path]);
@@ -144,7 +144,7 @@ function signedBuild(tmp, made) {
     ...(made.keychain ? [`OTHER_CODE_SIGN_FLAGS = --keychain ${made.keychain.path}`] : []),
     '',
   ].join('\n'));
-  const archive = join(derived, 'Gridhaven.xcarchive');
+  const archive = join(derived, 'Tessaburg.xcarchive');
   run('xcodebuild', [...xcode, '-archivePath', archive, '-xcconfig', xcconfig, 'archive'], IOS);
 
   // 4. export the IPA (and, if asked, send it to TestFlight)
@@ -166,8 +166,8 @@ function signedBuild(tmp, made) {
   };
   const exported = join(derived, 'export');
   run('xcodebuild', ['-exportArchive', '-archivePath', archive, '-exportPath', exported, '-exportOptionsPlist', options('export')], IOS);
-  const dest = join(DIST, 'gridhaven.ipa');
-  copyFileSync(join(exported, 'Gridhaven.ipa'), dest);
+  const dest = join(DIST, 'tessaburg.ipa');
+  copyFileSync(join(exported, 'Tessaburg.ipa'), dest);
   console.log(`ipa: ${dest} (signed for ${method}, version ${version} build ${build})`);
 
   if (/^(1|yes|true)$/i.test(env.IOS_UPLOAD || '')) {
