@@ -1,7 +1,7 @@
 // Little cars that wander the road network, keeping to the right lane and
 // curving through junctions.
 import * as THREE from 'three';
-import { N, T } from '../config.js';
+import { N, T, ROAD_TIERS, MAX_TIER } from '../config.js';
 import { Pool } from './pool.js';
 
 const DX = [1, 0, -1, 0];
@@ -90,7 +90,7 @@ export class Traffic {
     for (let k = this.cars.length - 1; k >= 0; k--) {
       const car = this.cars[k];
       if (w.type[car.tile] !== T.ROAD) { this.kill(k); continue; }
-      car.t += (car.speed * dt) / car.len;
+      car.t += (car.speed * ROAD_TIERS[Math.min(MAX_TIER, w.upg[car.tile])].speed * dt) / car.len; // faster on avenues
       while (car.t >= 1) {
         car.t -= 1;
         const x = car.tile % N, z = (car.tile / N) | 0;

@@ -1,7 +1,7 @@
 // Keeps the 3D scene in step with the world: lots, roads, trees, buildings,
 // services, traffic, smoke, and the build preview.
 import * as THREE from 'three';
-import { N, T, Z, S, TER, SERVICES } from '../config.js';
+import { N, T, Z, S, TER, SERVICES, MAX_TIER } from '../config.js';
 import { hash2 } from '../rng.js';
 import { Pool } from './pool.js';
 import { createModels, zoneModelKey, kitGeo } from './models.js';
@@ -23,6 +23,9 @@ const LOT_COLORS = {
 };
 const OK = new THREE.Color('#ffffff');
 const BAD = new THREE.Color('#ff4b3a');
+// upgraded roads: fresh, darker asphalt; boulevards get warm paving stones
+const ROAD_TINT = [OK, new THREE.Color(0.74, 0.74, 0.77), new THREE.Color(0.62, 0.62, 0.66)];
+const KERB_TINT = [OK, OK, new THREE.Color(1, 0.84, 0.66)];
 
 const m4 = new THREE.Matrix4();
 const qt = new THREE.Quaternion();
@@ -56,16 +59,21 @@ export class CityView {
     const P = (geo, cap, opt) => { const p = new Pool(geo, this.mat, cap, opt); this.root.add(p.mesh); return p; };
     const SIDEWALK = '#cbc7be';
     this.lots = P(kitGeo((k) => k.box(0.94, 0.02, 0.94, 0, 0, 0, '#ffffff')), 512, { colors: true, shadow: false });
-    this.road = P(kitGeo((k) => k.box(1, 0.02, 1, 0, 0, 0, '#4d525b')), 512, { shadow: false });
+    this.road = P(kitGeo((k) => k.box(1, 0.02, 1, 0, 0, 0, '#4d525b')), 512, { shadow: false, colors: true });
     this.dash = P(kitGeo((k) => k.box(0.045, 0.004, 0.2, 0, 0.02, 0.25, '#f3efe2')), 512, { shadow: false });
-    this.curb = P(kitGeo((k) => k.box(1, 0.035, 0.13, 0, 0, 0.435, SIDEWALK)), 512, { shadow: false });
-    this.corner = P(kitGeo((k) => k.box(0.13, 0.035, 0.13, 0.435, 0, 0.435, SIDEWALK)), 256, { shadow: false });
+    // avenues: a double yellow centre line instead of dashes
+    this.yline = P(kitGeo((k) => { for (const x of [-0.019, 0.019]) k.box(0.017, 0.004, 0.5, x, 0.02, 0.25, '#f2c230'); }), 256, { shadow: false });
+    this.curb = P(kitGeo((k) => k.box(1, 0.035, 0.13, 0, 0, 0.435, SIDEWALK)), 512, { shadow: false, colors: true });
+    this.corner = P(kitGeo((k) => k.box(0.13, 0.035, 0.13, 0.435, 0, 0.435, SIDEWALK)), 256, { shadow: false, colors: true });
     this.deck = P(kitGeo((k) => k.box(1, 0.1, 1, 0, -0.1, 0, '#a19c93')), 64);
     this.pillar = P(kitGeo((k) => k.box(0.16, 0.32, 0.5, 0, -0.42, 0, '#8d8880')), 64);
     this.rail = P(kitGeo((k) => k.box(1, 0.07, 0.035, 0, 0.02, 0.47, '#ece8df')), 128);
     this.trees = [null, 1, 2, 3].map((v) => (v ? P(this.models[`tree${v}`].geo, 1024, {}) : null));
     this.rotorPool = P(this.models.windRotor.geo, 32, { receive: false });
     this.lamps = P(this.models.lamp.geo, 256, { receive: false });
+    this.streetTrees = P(this.models.streetTree.geo, 256, { receive: false });
+    this.median = P(this.models.median.geo, 128, {});
+    this.roadTier = new Uint8Array(N * N);
     this.neighbors = new Neighbors(this.root, this.models.block.geo, this.mat);
 
     this.traffic = new Traffic(null, this.models.car.geo, this.mat);
@@ -105,7 +113,8 @@ export class CityView {
     this.ground = buildGround(world);
     this.water = buildWater(world);
     this.root.add(this.ground, this.water);
-    for (const p of [this.lots, this.road, this.dash, this.curb, this.corner, this.deck, this.pillar, this.rail, this.rotorPool, this.lamps, ...this.trees.slice(1), ...Object.values(this.pools)]) p.clear();
+    for (const p of [this.lots, this.road, this.dash, this.yline, this.curb, this.corner, this.deck, this.pillar, this.rail, this.rotorPool, this.lamps, this.streetTrees, this.median, ...this.trees.slice(1), ...Object.values(this.pools)]) p.clear();
+    this.roadTier.fill(0);
     this.bld.fill(null);
     this.anims.clear();
     this.rotors.clear();
@@ -166,37 +175,62 @@ export class CityView {
     const bridge = isRoad && w.terrain[i] === TER.WATER;
     if (!isRoad) {
       if (!this.road.has(i)) return;
-      this.road.remove(i); this.deck.remove(i); this.pillar.remove(i); this.lamps.remove(i);
+      this.road.remove(i); this.deck.remove(i); this.pillar.remove(i); this.median.remove(i);
       for (let d = 0; d < 4; d++) {
-        this.dash.remove(i * 4 + d); this.curb.remove(i * 4 + d);
-        this.corner.remove(i * 4 + d); this.rail.remove(i * 4 + d);
+        const k = i * 4 + d;
+        for (const p of [this.dash, this.yline, this.curb, this.corner, this.rail, this.lamps, this.streetTrees]) p.remove(k);
       }
       return;
     }
+    const tier = Math.min(MAX_TIER, w.upg[i]);
+    if (this.animate && this.road.has(i) && tier > this.roadTier[i]) this.smoke.burst(px, pz, 3, '#fff3d0');
+    this.roadTier[i] = tier;
     const mask = w.roadMask(x, z);
     let n = 0;
     for (let d = 0; d < 4; d++) if (mask & (1 << d)) n++;
-    this.road.set(i, place(px, 0, pz));
+    this.road.set(i, place(px, 0, pz), ROAD_TINT[tier]);
     if (bridge) {
       this.deck.set(i, place(px, 0, pz));
       const alongX = (mask & 5) && !(mask & 10);
       this.pillar.set(i, place(px, 0, pz, alongX ? 0 : Math.PI / 2));
     } else { this.deck.remove(i); this.pillar.remove(i); }
-    // a street lamp on every other tile, on a side with a kerb
-    let lampSide = -1;
-    if (!bridge && n <= 2 && (x + z) % 2 === 0) for (let d = 0; d < 4 && lampSide < 0; d++) if (!(mask & (1 << d))) lampSide = d;
-    if (lampSide >= 0) {
-      const a = DIR_ANGLE[lampSide];
-      this.lamps.set(i, place(px + Math.sin(a) * 0.43, 0.035, pz + Math.cos(a) * 0.43, a));
-    } else this.lamps.remove(i);
+    // a boulevard's straight stretches get a planted median
+    const med = tier === 2 && !bridge && (mask === 5 || mask === 10);
+    if (med) this.median.set(i, place(px, 0, pz, mask === 5 ? Math.PI / 2 : 0)); else this.median.remove(i);
+    // lamps and street trees along the kerbs (or bridge rails), as an
+    // offset along the side: a street has a lamp on every other tile, an
+    // avenue alternates lamps and trees, a boulevard has both on each side
+    const lampAt = [null, null, null, null], treeAt = [null, null, null, null];
+    const sides = [];
+    for (let d = 0; d < 4; d++) if (!(mask & (1 << d))) sides.push(d);
+    if (tier === 0) {
+      if (!bridge && n <= 2 && (x + z) % 2 === 0 && sides.length) lampAt[sides[0]] = 0;
+    } else {
+      sides.slice(0, 2).forEach((d, k) => {
+        if (tier === 1) {
+          if ((x + z + k) % 2 === 0) lampAt[d] = 0;
+          else if (!bridge && n <= 2) treeAt[d] = 0;
+        } else {
+          lampAt[d] = bridge ? 0 : -0.22;
+          if (!bridge && n <= 2) treeAt[d] = 0.22;
+        }
+      });
+    }
     for (let d = 0; d < 4; d++) {
       const k = i * 4 + d;
+      const a = DIR_ANGLE[d], sx = Math.sin(a), sz = Math.cos(a);
+      const lo = lampAt[d], to = treeAt[d];
+      if (lo !== null) this.lamps.set(k, place(px + sx * 0.43 + sz * lo, bridge ? 0.02 : 0.035, pz + sz * 0.43 - sx * lo, a));
+      else this.lamps.remove(k);
+      if (to !== null) this.streetTrees.set(k, place(px + sx * 0.44 + sz * to, 0.035, pz + sz * 0.44 - sx * to, hash2(x, z, d + 7) * 6.28));
+      else this.streetTrees.remove(k);
       const has = mask & (1 << d);
-      if (has && n <= 2) this.dash.set(k, place(px, 0, pz, DIR_ANGLE[d])); else this.dash.remove(k);
-      if (!has && !bridge) this.curb.set(k, place(px, 0, pz, DIR_ANGLE[d])); else this.curb.remove(k);
-      if (!has && bridge) this.rail.set(k, place(px, 0, pz, DIR_ANGLE[d])); else this.rail.remove(k);
+      if (has && n <= 2 && tier === 0) this.dash.set(k, place(px, 0, pz, a)); else this.dash.remove(k);
+      if (has && n <= 2 && tier > 0 && !med) this.yline.set(k, place(px, 0, pz, a)); else this.yline.remove(k);
+      if (!has && !bridge) this.curb.set(k, place(px, 0, pz, a), KERB_TINT[tier]); else this.curb.remove(k);
+      if (!has && bridge) this.rail.set(k, place(px, 0, pz, a)); else this.rail.remove(k);
       const nxt = (d + 1) % 4;
-      if (!bridge && has && (mask & (1 << nxt))) this.corner.set(k, place(px, 0, pz, -d * Math.PI / 2));
+      if (!bridge && has && (mask & (1 << nxt))) this.corner.set(k, place(px, 0, pz, -d * Math.PI / 2), KERB_TINT[tier]);
       else this.corner.remove(k);
     }
   }
@@ -212,8 +246,10 @@ export class CityView {
       const hv = ((v >> 3) & 15) / 15;
       sy = L === 3 ? 0.78 + hv * 0.55 : L === 2 ? 0.9 + hv * 0.25 : 1;
     } else if (type === T.SVC && w.anchor[i] === i) {
-      const s = w.svc[i], size = SERVICES[s].size;
+      const s = w.svc[i], size = SERVICES[s].size, tier = Math.min(MAX_TIER, w.upg[i]);
       key = SVC_MODEL[s];
+      // upgraded wind turbines grow taller; other services have their own models
+      if (s === S.WIND) sy = 1 + 0.2 * tier; else if (tier) key += `+${tier}`;
       cx += (size - 1) / 2; cz += (size - 1) / 2;
       angle = s === S.WIND ? WIND_ANGLE : FACE_ANGLE[w.facing[i]];
     }
@@ -237,11 +273,11 @@ export class CityView {
     const sm = this.models[key].smoke;
     if (sm && sm.length) {
       const ca = Math.cos(angle), sa = Math.sin(angle);
-      this.smoke.setEmitters(i, sm.map(([mx, my, mz], k) => ({
-        x: cx + mx * ca + mz * sa, y: my * sy, z: cz - mx * sa + mz * ca, steam: key === 'coal' && k === 1,
+      this.smoke.setEmitters(i, sm.map(([mx, my, mz, steam]) => ({
+        x: cx + mx * ca + mz * sa, y: my * sy, z: cz - mx * sa + mz * ca, steam: !!steam,
       })));
     }
-    if (key === 'windTower') this.rotors.set(i, { cx, cz, phase: Math.random() * 6 });
+    if (key === 'windTower') this.rotors.set(i, { cx, cz, phase: Math.random() * 6, sy, sc: 1 + (sy - 1) * 0.75 });
   }
 
   // Models with a light version (houses) use it away from the camera focus.
@@ -294,7 +330,7 @@ export class CityView {
       qt.setFromAxisAngle(Y, WIND_ANGLE);
       const qs = new THREE.Quaternion().setFromAxisAngle(ZA, this.spin + r.phase);
       qt.multiply(qs);
-      this.rotorPool.set(i, m4.compose(pv.set(hx, 1.22, hz), qt, sv.set(1, 1, 1)));
+      this.rotorPool.set(i, m4.compose(pv.set(hx, 1.22 * r.sy, hz), qt, sv.set(r.sc, r.sc, r.sc)));
     }
     if (stats) this.traffic.update(dt, 4 + (stats.pop + stats.jobs * 0.5) / 9);
     this.smoke.update(dt);

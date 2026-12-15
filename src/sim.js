@@ -1,11 +1,13 @@
 // City simulation: road access, power grid, pollution, land value, demand,
 // building growth and the monthly budget.
-import { N, T, Z, S, TER, ZONE_STATS, SERVICES, COST, TICKS_PER_MONTH, RANKS } from './config.js';
+import { N, T, Z, S, TER, ZONE_STATS, SERVICES, SVC_TIERS, ROAD_TIERS, MAX_TIER, TICKS_PER_MONTH, RANKS } from './config.js';
 
 const MIN_VALUE = { [Z.R]: [0, 4, 36, 58], [Z.C]: [0, 6, 38, 58], [Z.I]: [0, 0, 0, 0] };
 const MIN_POP = { [Z.R]: [0, 0, 120, 700], [Z.C]: [0, 0, 250, 1400], [Z.I]: [0, 0, 180, 1100] };
 const SERVICE_USE = { [S.SCHOOL]: 6, [S.CAPITOL]: 10 };
-const VALUE_FX = { [S.PARK]: [5, 24], [S.SCHOOL]: [9, 16], [S.CAPITOL]: [12, 30] }; // radius, bonus
+const MAX_REACH = ROAD_TIERS[MAX_TIER].reach;
+const roadTier = (w, i) => ROAD_TIERS[Math.min(MAX_TIER, w.upg[i])];
+const svcTier = (w, a) => SVC_TIERS[w.svc[a]][Math.min(MAX_TIER, w.upg[a])];
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
@@ -42,22 +44,31 @@ export class Sim {
     if (w.tick % TICKS_PER_MONTH === 0) this.endMonth();
   }
 
+  // Zones count as reached within a road's reach (3 tiles, more for
+  // upgraded roads). A road starts with a head start of MAX_REACH - reach,
+  // and the flood goes out in rings.
   computeAccess() {
-    const w = this.w, dist = this.dist, q = this.queue;
+    const w = this.w, dist = this.dist;
     dist.fill(255);
-    let head = 0, tail = 0;
-    for (let i = 0; i < N * N; i++) if (w.type[i] === T.ROAD) { dist[i] = 0; q[tail++] = i; }
-    while (head < tail) {
-      const i = q[head++];
-      const d = dist[i] + 1;
-      if (d > 3) continue;
-      const x = i % N, z = (i / N) | 0;
-      if (x > 0 && dist[i - 1] > d) { dist[i - 1] = d; q[tail++] = i - 1; }
-      if (x < N - 1 && dist[i + 1] > d) { dist[i + 1] = d; q[tail++] = i + 1; }
-      if (z > 0 && dist[i - N] > d) { dist[i - N] = d; q[tail++] = i - N; }
-      if (z < N - 1 && dist[i + N] > d) { dist[i + N] = d; q[tail++] = i + N; }
+    const rings = Array.from({ length: MAX_REACH + 1 }, () => []);
+    for (let i = 0; i < N * N; i++) {
+      if (w.type[i] !== T.ROAD) continue;
+      const d = MAX_REACH - roadTier(w, i).reach;
+      dist[i] = d;
+      rings[d].push(i);
     }
-    for (let i = 0; i < N * N; i++) w.access[i] = dist[i] <= 3 ? 1 : 0;
+    for (let d = 0; d < MAX_REACH; d++) {
+      const next = rings[d + 1];
+      for (const i of rings[d]) {
+        if (dist[i] !== d) continue;
+        const x = i % N, z = (i / N) | 0;
+        if (x > 0 && dist[i - 1] > d + 1) { dist[i - 1] = d + 1; next.push(i - 1); }
+        if (x < N - 1 && dist[i + 1] > d + 1) { dist[i + 1] = d + 1; next.push(i + 1); }
+        if (z > 0 && dist[i - N] > d + 1) { dist[i - N] = d + 1; next.push(i - N); }
+        if (z < N - 1 && dist[i + N] > d + 1) { dist[i + N] = d + 1; next.push(i + N); }
+      }
+    }
+    for (let i = 0; i < N * N; i++) w.access[i] = dist[i] <= MAX_REACH ? 1 : 0;
   }
 
   powerNeed(i) {
@@ -79,7 +90,7 @@ export class Sim {
       q[tail++] = start; seen[start] = 1;
       while (head < tail) {
         const i = q[head++];
-        if (plants && w.type[i] === T.SVC && w.anchor[i] === i) cap += SERVICES[w.svc[i]].power;
+        if (plants && w.type[i] === T.SVC && w.anchor[i] === i) cap += svcTier(w, i).power;
         const x = i % N, z = (i / N) | 0;
         if (x > 0) visit(i - 1);
         if (x < N - 1) visit(i + 1);
@@ -157,10 +168,10 @@ export class Sim {
         const e = ZONE_STATS[w.zone[i]].smog[w.level[i]];
         if (e) spread(i, e * 0.5 * green, R);
       } else if (t === T.SVC) {
-        const e = SERVICES[w.svc[i]].smog;
+        const e = svcTier(w, w.anchor[i]).smog;
         if (e) spread(i, e * 0.5 * green, 6);
       } else if (t === T.ROAD) {
-        spread(i, traffic, 1);
+        spread(i, traffic * roadTier(w, i).fumes, 1);
       }
     }
     // trees nearby
@@ -180,13 +191,24 @@ export class Sim {
       if (w.terrain[i] === TER.WATER) { val[i] = 0; continue; }
       val[i] = 26 + w.waterNear[i] * 4 + Math.min(9, tc[i] * 1.5) + size - smog[i] * 0.8;
     }
+    // upgraded roads: trees and lamps make the next few tiles nicer
+    for (let i = 0; i < N * N; i++) {
+      if (w.type[i] !== T.ROAD || !w.upg[i]) continue;
+      const v = roadTier(w, i).value;
+      const x = i % N, z = (i / N) | 0;
+      for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) {
+        const xx = x + dx, zz = z + dz;
+        if (xx < 0 || zz < 0 || xx >= N || zz >= N) continue;
+        const d = Math.max(Math.abs(dx), Math.abs(dz));
+        val[zz * N + xx] += v * (1 - d / 3) * 0.5; // neighbouring roads overlap, so half each
+      }
+    }
     for (let a = 0; a < N * N; a++) {
       if (w.type[a] !== T.SVC || w.anchor[a] !== a) continue;
-      const s = w.svc[a];
-      const fx = VALUE_FX[s];
-      if (!fx) continue;
-      const [r, bonus] = fx;
-      const sz = SERVICES[s].size;
+      const st = svcTier(w, a);
+      if (!st.radius) continue;
+      const r = st.radius, bonus = st.bonus;
+      const sz = st.size;
       const cx = (a % N) + (sz - 1) / 2, cz = ((a / N) | 0) + (sz - 1) / 2;
       for (let z = Math.max(0, Math.floor(cz - r)); z <= Math.min(N - 1, Math.ceil(cz + r)); z++) {
         for (let x = Math.max(0, Math.floor(cx - r)); x <= Math.min(N - 1, Math.ceil(cx + r)); x++) {
@@ -276,7 +298,8 @@ export class Sim {
         this.setLevel(i, L + 1);
         continue;
       }
-      if ((d < -0.4 && Math.random() < 0.006) || (v < MIN_VALUE[z][L] - 12 && Math.random() < 0.008)) {
+      // levels the city paid for stay, whatever demand and land value do
+      if (L > w.upg[i] && ((d < -0.4 && Math.random() < 0.006) || (v < MIN_VALUE[z][L] - 12 && Math.random() < 0.008))) {
         this.setLevel(i, L - 1);
       }
     }
@@ -287,6 +310,7 @@ export class Sim {
     const prev = w.level[i];
     w.level[i] = L;
     w.unhappy[i] = 0;
+    if (w.upg[i] > L) w.upg[i] = L;
     if (L > prev) w.variant[i] = (Math.random() * 255) | 0;
     if (prev === 0 && L > 0) w.facing[i] = w.pickFacing(i % N, (i / N) | 0);
     w.mark(i);
@@ -297,12 +321,18 @@ export class Sim {
     const income = Math.round((s.pop + s.jobs * 0.8) * w.tax * 0.03);
     const items = [{ label: 'Taxes', amount: income }];
     const roadMul = w.ext.policy === 'roads' ? 0.5 : 1;
-    const roadCost = Math.round((s.roads * COST.roadUpkeep + s.bridges * COST.bridgeUpkeep) * roadMul);
+    let roads = 0;
+    for (let i = 0; i < N * N; i++) {
+      if (w.type[i] !== T.ROAD) continue;
+      const rt = roadTier(w, i);
+      roads += w.terrain[i] === TER.WATER ? rt.bridgeUpkeep : rt.upkeep;
+    }
+    const roadCost = Math.round(roads * roadMul);
     if (roadCost) items.push({ label: 'Road upkeep', amount: -roadCost });
     const svc = {};
     for (let a = 0; a < N * N; a++) {
       if (w.type[a] !== T.SVC || w.anchor[a] !== a) continue;
-      const def = SERVICES[w.svc[a]];
+      const def = svcTier(w, a);
       svc[def.name] = (svc[def.name] || 0) + def.upkeep;
     }
     let expenses = roadCost;

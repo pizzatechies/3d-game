@@ -1,6 +1,6 @@
 // Politics: the mayor's approval rating, elections every four years and the
 // climb from Mayor to Governor (of the region) to President.
-import { N, T, Z, S, MONTHS } from './config.js';
+import { N, T, Z, S, MONTHS, SVC_TIERS, MAX_TIER } from './config.js';
 import { personName, townName } from './names.js';
 
 export const OFFICES = {
@@ -71,13 +71,15 @@ export class Politics {
   // ----- approval -----
   measure() {
     const w = this.w, s = w.stats;
-    let homes = 0, smog = 0, value = 0, built = 0, dark = 0, capitol = false, served = 0;
+    let homes = 0, smog = 0, value = 0, built = 0, dark = 0, capitol = 0, served = 0;
     const amen = [];
     for (let i = 0; i < N * N; i++) {
       const t = w.type[i];
       if (t === T.SVC && w.anchor[i] === i && (w.svc[i] === S.PARK || w.svc[i] === S.SCHOOL || w.svc[i] === S.CAPITOL)) {
-        amen.push([i % N, (i / N) | 0, w.svc[i] === S.PARK ? 5 : 9]);
-        if (w.svc[i] === S.CAPITOL) capitol = true;
+        // upgraded parks and schools serve a wider area
+        const tier = Math.min(MAX_TIER, w.upg[i]);
+        amen.push([i % N, (i / N) | 0, w.svc[i] === S.PARK ? 5 + tier : 9 + tier * 2]);
+        if (w.svc[i] === S.CAPITOL) capitol = SVC_TIERS[S.CAPITOL][tier].approval;
       }
     }
     for (let i = 0; i < N * N; i++) {
@@ -123,7 +125,7 @@ export class Politics {
     else if (w.lastBudget.net < 0 && w.history.length) add('debt', 'Losing money', -4);
     else if (w.history.length) add('budget', 'Healthy budget', 3);
     if (m.growing) add('growth', 'Growing city', 4);
-    if (m.capitol) add('capitol', 'The Capitol', 5);
+    if (m.capitol) add('capitol', 'The Capitol', m.capitol);
     if (p.office !== 'mayor') add('office', 'Prestige of office', 3);
     const target = clamp(50 + d.reduce((a, x) => a + x.v, 0), 5, 95);
     p.approval = clamp(p.approval + (target - p.approval) * 0.3, 1, 99);

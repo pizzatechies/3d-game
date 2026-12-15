@@ -98,6 +98,21 @@ Run the workflow by hand with **Upload to TestFlight** ticked. Each run gets its
 - **Power** flows from plants through roads, zones and buildings. A coal plant is cheap and strong but pollutes. Wind is clean but weak. If demand is higher than supply, the buildings furthest from a plant go dark.
 - **Land value** rises near water, trees, parks and schools, and falls near pollution. High value plus a large population lets buildings grow to level 2 and 3 (apartments and towers, offices and skyscrapers).
 - **Money:** taxes come in every month, and roads and services cost upkeep. 9% tax is neutral. Going higher earns more but slows growth.
+- **Upgrades:** tap anything with Inspect and press *Upgrade*, or pick the Upgrade tool (`U`) and tap. With the tool, drag to upgrade everything in a rectangle, such as a stretch of street.
+
+### Upgrades
+
+| What | Steps | What you get |
+| --- | --- | --- |
+| Roads | Street → Avenue ($40 a tile, $110 a bridge) → Boulevard ($90, $240) | Zones get road access from further away (3, 4, then 5 tiles). Nearby land is worth more. Traffic fumes drop to 70% and then 45%. Cars drive faster. Upkeep rises. Avenues get trees, lamps and a double yellow line. Boulevards get a planted median and tree-lined paving. *Whole street* in the Inspect panel upgrades the whole straight road in one go. |
+| Homes, shops, industry | Empty lot → level 1 → 2 → 3 | Build up now instead of waiting for demand. The lot needs a road and power. A level you paid for is kept when demand or land value dips. |
+| Coal plant | Twin boilers → Clean-coal scrubbers | 900 → 1,300 → 1,700 MW, and less pollution |
+| Wind turbine | Taller tower → Giant rotor | 90 → 130 → 180 MW |
+| Park | Playground → Fountain garden | Wider reach and a bigger land value boost |
+| School | New storey → High school campus | Reach 9 → 11 → 13 tiles |
+| Capitol | Grand plaza → Golden dome | More land value and more approval |
+
+Undo (`Ctrl`+`Z`) takes an upgrade back and refunds it. Bulldozing an upgraded building and building again starts from scratch.
 - **Day and night:** a day passes in about five minutes at normal speed. Views (`V`) has *Day and night*, *Always day* and *Always night*. `N` switches between them.
 - **Map views** (`V`) tint the map to show the power grid, pollution or land value.
 - The city saves itself in the browser every game year. You can also save from the city menu.
@@ -156,7 +171,8 @@ When the connection drops, the game keeps going on the last thing it heard from 
 
 | Action | Mouse / keyboard | Touch |
 | --- | --- | --- |
-| Pick a tool | `1`–`0` or the toolbar | Tap the toolbar |
+| Pick a tool | `1`–`0`, `U` (Upgrade) or the toolbar | Tap the toolbar |
+| Upgrade something | Click it with Inspect, then *Upgrade*; or `U` and click | Tap it, then *Upgrade*; or pick Upgrade and tap |
 | Build | Click or drag | Drag with one finger |
 | Move the camera | `WASD`, arrow keys, middle-drag, or drag with Inspect | Two-finger drag |
 | Rotate | Right-drag or `Q` / `E` | Two-finger twist |
@@ -172,7 +188,7 @@ When the connection drops, the game keeps going on the last thing it heard from 
 | File | What it does |
 | --- | --- |
 | `src/config.js` | Map size, costs, building stats, tool list |
-| `src/world.js` | Tile data, terrain generation, edit plans, undo, save/load |
+| `src/world.js` | Tile data, terrain generation, edit and upgrade plans, undo, save/load |
 | `src/sim.js` | Road access, power grid, pollution, land value, demand, growth, budget |
 | `src/politics.js` | Approval, elections, offices, perks and policies |
 | `src/region/region.js` | Neighbours, highways, power deals, gifts, chat, governor; computer towns for solo play |
@@ -200,3 +216,4 @@ Checks:
 
 - `npm run check` runs the simulation for a few game years with no browser, and prints population, money and demand. Use it to check balance changes.
 - `npm run check:politics` plays a city through several election cycles against the computer towns.
+- `npm run check:upgrades` tests upgrades: costs, road reach, power, paid-for levels, undo, and saves.

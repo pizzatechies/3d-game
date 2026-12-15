@@ -28,6 +28,11 @@ on:
     paths:
       - ios/**
       - scripts/ipa.mjs
+      # the app bundles the game, so a game change builds a new app too
+      - src/**
+      - index.html
+      - public/**
+      - package.json
       - scripts/app-web.mjs
       - .github/workflows/ios.yml
 

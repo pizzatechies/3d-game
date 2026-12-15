@@ -61,6 +61,9 @@ export class Sound {
         case 'bulldoze': this.noise(0.22, 0.18); break;
         case 'error': this.tone(160, 0.18, { type: 'square', vol: 0.05 }); break;
         case 'click': this.tone(880, 0.04, { type: 'sine', vol: 0.05 }); break;
+        case 'upgrade':
+          [587, 880].forEach((f, k) => this.tone(f, 0.12, { type: 'triangle', vol: 0.08, slide: 1.2, at: k * 0.07 }));
+          break;
         case 'rank':
           [523, 659, 784, 1046].forEach((f, k) => this.tone(f, 0.25, { type: 'triangle', vol: 0.09, at: k * 0.09 }));
           break;

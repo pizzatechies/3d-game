@@ -1,8 +1,8 @@
 // The city's data model: terrain, tiles, money, and all edit operations.
-import { N, TER, T, Z, S, SERVICES, COST } from './config.js';
+import { N, TER, T, Z, S, SERVICES, COST, ROAD_TIERS, SVC_TIERS, ZONE_UP_COST, MAX_TIER } from './config.js';
 import { mulberry32, makeNoise } from './rng.js';
 
-const FIELDS = ['type', 'zone', 'level', 'variant', 'svc', 'tree'];
+const FIELDS = ['type', 'zone', 'level', 'variant', 'svc', 'tree', 'upg'];
 
 export class World {
   constructor(seed = (Math.random() * 1e9) | 0) {
@@ -17,6 +17,9 @@ export class World {
     this.level = new Uint8Array(c);
     this.variant = new Uint8Array(c);
     this.svc = new Uint8Array(c);
+    // upgrades: a road's tier, a service's tier (on its anchor tile), or the
+    // level a zone was paid up to
+    this.upg = new Uint8Array(c);
     this.anchor = new Int32Array(c).fill(-1); // service footprint origin tile
     this.facing = new Uint8Array(c); // 0..3, which way a building faces
     this.powered = new Uint8Array(c);
@@ -236,7 +239,7 @@ export class World {
 
   // ---------- applying edits ----------
   snapshot(list) {
-    return list.map((i) => ({ i, type: this.type[i], zone: this.zone[i], level: this.level[i], variant: this.variant[i], svc: this.svc[i], tree: this.tree[i], anchor: this.anchor[i], facing: this.facing[i] }));
+    return list.map((i) => ({ i, type: this.type[i], zone: this.zone[i], level: this.level[i], variant: this.variant[i], svc: this.svc[i], tree: this.tree[i], upg: this.upg[i], anchor: this.anchor[i], facing: this.facing[i] }));
   }
 
   restore(snap) {
@@ -281,7 +284,7 @@ export class World {
   }
 
   clearTile(i) {
-    this.type[i] = T.EMPTY; this.zone[i] = 0; this.level[i] = 0; this.svc[i] = 0;
+    this.type[i] = T.EMPTY; this.zone[i] = 0; this.level[i] = 0; this.svc[i] = 0; this.upg[i] = 0;
     this.anchor[i] = -1; this.unhappy[i] = 0;
     this.mark(i);
   }
@@ -347,6 +350,101 @@ export class World {
     }
   }
 
+  // ---------- upgrades ----------
+  // What an upgrade at tile i would do: the thing's own tile (a service's
+  // anchor), its kind, current and next tier, the cost, and why not if it
+  // cannot be done. Null where there is nothing to upgrade.
+  upgradeInfo(i) {
+    const t = this.type[i];
+    if (t === T.ROAD) {
+      const tier = Math.min(MAX_TIER, this.upg[i]), bridge = this.terrain[i] === TER.WATER;
+      if (tier >= MAX_TIER) return { i, kind: 'road', tier, max: MAX_TIER, bridge, cost: 0, why: 'Fully upgraded' };
+      const nx = ROAD_TIERS[tier + 1];
+      return { i, kind: 'road', tier, max: MAX_TIER, bridge, to: tier + 1, name: nx.name, cost: bridge ? nx.bridgeCost : nx.cost };
+    }
+    if (t === T.ZONE) {
+      const L = this.level[i], z = this.zone[i];
+      if (L >= 3) return { i, kind: 'zone', tier: L, max: 3, cost: 0, why: 'Fully built up' };
+      const info = { i, kind: 'zone', tier: L, max: 3, to: L + 1, cost: ZONE_UP_COST[z][L + 1] };
+      if (!this.access[i]) info.why = 'Needs a road within reach first';
+      else if (!this.powered[i]) info.why = 'Needs power first';
+      return info;
+    }
+    if (t === T.SVC) {
+      const a = this.anchor[i], s = this.svc[a], tier = Math.min(MAX_TIER, this.upg[a]);
+      if (tier >= MAX_TIER) return { i: a, kind: 'svc', svc: s, tier, max: MAX_TIER, cost: 0, why: 'Fully upgraded' };
+      const nx = SVC_TIERS[s][tier + 1];
+      return { i: a, kind: 'svc', svc: s, tier, max: MAX_TIER, to: tier + 1, name: nx.title, cost: nx.cost };
+    }
+    return null;
+  }
+
+  // One step up for everything on the given tiles (a service once).
+  planUpgrade(tiles) {
+    const ops = [];
+    const seen = new Set();
+    let cost = 0;
+    for (const i0 of tiles) {
+      const u = this.upgradeInfo(i0);
+      if (!u || seen.has(u.i)) continue;
+      seen.add(u.i);
+      const ok = !u.why;
+      ops.push({ i: u.i, ok, cost: ok ? u.cost : 0, to: u.to, why: u.why, kind: u.kind });
+      if (ok) cost += u.cost;
+    }
+    return { ops, cost };
+  }
+
+  // Bring the whole straight street through road tile i up to the next tier
+  // of tile i: every tile of the run that is below it, crossings included.
+  planStreet(i) {
+    const run = this.streetRun(i);
+    const to = Math.min(MAX_TIER, this.upg[i] + 1);
+    const ops = [];
+    let cost = 0;
+    for (const j of run) {
+      if (this.upg[j] >= to) continue;
+      const bridge = this.terrain[j] === TER.WATER;
+      let c = 0;
+      for (let t = this.upg[j] + 1; t <= to; t++) c += bridge ? ROAD_TIERS[t].bridgeCost : ROAD_TIERS[t].cost;
+      ops.push({ i: j, ok: true, cost: c, to, kind: 'road' });
+      cost += c;
+    }
+    return { ops, cost, to };
+  }
+
+  // The straight run of road through tile i, along the way it mostly runs.
+  streetRun(i) {
+    if (this.type[i] !== T.ROAD) return [];
+    const x = i % N, z = (i / N) | 0;
+    const walk = (dx, dz) => {
+      const out = [];
+      for (let k = 1; this.roadAt(x + dx * k, z + dz * k); k++) out.push(this.idx(x + dx * k, z + dz * k));
+      return out;
+    };
+    const ax = [...walk(-1, 0).reverse(), i, ...walk(1, 0)];
+    const az = [...walk(0, -1).reverse(), i, ...walk(0, 1)];
+    return az.length > ax.length ? az : ax;
+  }
+
+  doUpgrade(ops) {
+    for (const o of ops) {
+      if (!o.to) continue;
+      const i = o.i;
+      if (this.type[i] === T.ZONE) {
+        const prev = this.level[i];
+        this.level[i] = o.to;
+        this.upg[i] = o.to;
+        this.unhappy[i] = 0;
+        this.variant[i] = (Math.random() * 255) | 0;
+        if (prev === 0) this.facing[i] = this.pickFacing(i % N, (i / N) | 0);
+      } else {
+        this.upg[i] = o.to;
+      }
+      this.mark(i);
+    }
+  }
+
   // ---------- save / load ----------
   serialize() {
     const enc = (arr) => {
@@ -362,7 +460,7 @@ export class World {
       rankIndex: this.rankIndex, lastBudget: this.lastBudget,
       terrain: enc(this.terrain), tree: enc(this.tree), type: enc(this.type), zone: enc(this.zone),
       level: enc(this.level), variant: enc(this.variant), svc: enc(this.svc), anchor: enc(this.anchor),
-      facing: enc(this.facing),
+      facing: enc(this.facing), upg: enc(this.upg),
     });
   }
 
@@ -378,6 +476,7 @@ export class World {
     };
     for (const k of ['terrain', 'tree', 'type', 'zone', 'level', 'variant', 'svc', 'facing']) w[k].set(dec(d[k], Uint8Array));
     w.anchor.set(dec(d.anchor, Int32Array));
+    if (d.upg) w.upg.set(dec(d.upg, Uint8Array)); // saves from before upgrades have none
     Object.assign(w, {
       name: d.name, funds: d.funds, tax: d.tax, tick: d.tick, month: d.month, year: d.year,
       demand: d.demand, history: d.history || [], rankIndex: d.rankIndex || 0, lastBudget: d.lastBudget || w.lastBudget,

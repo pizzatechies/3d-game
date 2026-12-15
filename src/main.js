@@ -127,6 +127,7 @@ const actions = {
     ui.toast({ cycle: 'Day and night cycle', day: 'Always day', night: 'Always night' }[m], 'info', 1800, 'sky');
     if (ui.panel === 'views') ui.renderViews();
   },
+  upgrade: (street) => tools.upgradeHere(street),
   undo: () => {
     const u = world.undo();
     if (u) { sound.play('click'); ui.toast(`Undid: ${u.label}`, 'info', 2200, 'undo'); }

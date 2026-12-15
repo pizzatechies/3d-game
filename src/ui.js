@@ -14,13 +14,14 @@ const ICONS = {
   park: '<circle cx="12" cy="9" r="5.5"/><path d="M12 14.5V21M8 21h8"/>',
   school: '<path d="m3 9 9-5 9 5-9 5z"/><path d="M7 11.5V16c3 2 7 2 10 0v-4.5M21 9v6"/>',
   capitol: '<path d="M3 20h18M5 20v-8M9.5 20v-8M14.5 20v-8M19 20v-8M3.5 12h17"/><path d="M6 12a6 6 0 0 1 12 0"/><path d="M12 6V3"/>',
+  upgrade: '<path d="M12 20V9M7 13.5l5-5 5 5"/><path d="M5 4h14"/>',
   bulldoze: '<path d="M4 7h16M10 7V4h4v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>',
 };
 export const SVG = {
   dice: '<rect x="4" y="4" width="16" height="16" rx="3"/><path class="f" d="M9 9.5a1.2 1.2 0 1 0 0-.01zM15 15.5a1.2 1.2 0 1 0 0-.01zM15 9.5a1.2 1.2 0 1 0 0-.01zM9 15.5a1.2 1.2 0 1 0 0-.01z"/>',
   copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
 };
-const SEP_BEFORE = new Set(['road', 'coal', 'bulldoze']);
+const SEP_BEFORE = new Set(['road', 'coal', 'upgrade']);
 const OFFICE_NAME = (o) => OFFICES[o]?.name || 'Mayor';
 const DOTS = { res: 'var(--r)', com: 'var(--c)', ind: 'var(--i)' };
 
@@ -85,11 +86,14 @@ export class UI {
     $('approvalStat').addEventListener('click', () => this.togglePanel('office'));
     // never swap panel contents under a pressed pointer
     $('panel').addEventListener('pointerdown', () => { this.pdown = true; });
-    window.addEventListener('pointerup', () => {
+    const lift = () => {
       if (!this.pdown) return;
       this.pdown = false;
       if (this.rgPending) setTimeout(() => { this.rgPending = false; this.refreshPanel('region'); }, 0);
-    });
+    };
+    // a scroll by touch ends in pointercancel, not pointerup
+    window.addEventListener('pointerup', lift);
+    window.addEventListener('pointercancel', lift);
   }
 
   setTool(id, hint) {
@@ -183,11 +187,35 @@ export class UI {
   inspectOpen() { return this.panel === 'inspect'; }
 
   showInspect(info) {
+    const fresh = this.panel !== 'inspect';
     this.panel = 'inspect';
     $('panel').hidden = false;
     document.querySelectorAll('.menu button[data-panel]').forEach((b) => b.classList.remove('on'));
     const rows = info.rows.map(([k, v, bad]) => `<dt>${esc(k)}</dt><dd class="${bad ? 'bad' : ''}">${esc(v)}</dd>`).join('');
-    $('panelBody').innerHTML = `<h3>${esc(info.title)}</h3><p class="sub">${esc(info.sub || `Tile ${info.x}, ${info.z}`)}</p><dl class="rows">${rows}</dl>`;
+    const html = `<h3>${esc(info.title)}</h3><p class="sub">${esc(info.sub || `Tile ${info.x}, ${info.z}`)}</p><dl class="rows">${rows}</dl>${this.upgradeHtml(info.up)}`;
+    // live refreshes leave the panel alone while it is pressed, so a tap on
+    // Upgrade is never lost to a redraw
+    if (!fresh && (html === this.inspectHtml || this.pdown)) return;
+    this.inspectHtml = html;
+    $('panelBody').innerHTML = html;
+  }
+
+  upgradeHtml(o) {
+    if (!o) return '';
+    const steps = o.levels.map((name, k) => `<li class="${k <= o.tier ? 'have' : ''}${k === o.tier ? ' now' : ''}">${esc(name)}</li>`).join('');
+    let body;
+    if (!o.next) body = `<p class="hint">${esc(o.why || 'Fully upgraded')}. Nothing more to add here.</p>`;
+    else {
+      const gains = o.gains.map(([k, a, b]) => `<dt>${esc(k)}</dt><dd>${esc(a)} → <b>${esc(b)}</b></dd>`).join('');
+      const blocked = o.why ? `<p class="hint bad">${esc(o.why)}.</p>` : !o.afford ? `<p class="hint bad">Not enough money yet.</p>` : '';
+      const street = o.street ? `<button class="btn" data-act="upgrade-street" ${o.street.afford ? '' : 'disabled'}>Whole street · ${o.street.n} tiles · ${money(o.street.cost)}</button>` : '';
+      // the buttons are a direct child of the panel body so they can stay
+      // pinned to the bottom of a short (phone) panel while the rest scrolls
+      body = `<p class="upnext">Next: <b>${esc(o.next)}</b></p>${o.blurb ? `<p class="hint">${esc(o.blurb)}</p>` : ''}
+        ${gains ? `<dl class="rows gains">${gains}</dl>` : ''}${blocked}
+        <div class="btnrow upbtns"><button class="btn primary" data-act="upgrade" ${o.why || !o.afford ? 'disabled' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS.upgrade}</svg>Upgrade · ${money(o.cost)}</button>${street}</div>`;
+    }
+    return `<h4>Upgrade</h4><ol class="tiers">${steps}</ol>${body}`;
   }
 
   renderBudget(w, live = false) {
@@ -243,7 +271,8 @@ export class UI {
       <p class="hint">Your current city is replaced. Save it first if you want to come back to it.</p>
       <h4>Controls</h4>
       <ul class="keylist">
-        <li><kbd>1</kbd>–<kbd>0</kbd> pick a tool · <kbd>Esc</kbd> cancel</li>
+        <li><kbd>1</kbd>–<kbd>0</kbd> pick a tool · <kbd>U</kbd> upgrade · <kbd>Esc</kbd> cancel</li>
+        <li>Tap anything with Inspect to upgrade it</li>
         <li>Right-drag or <kbd>Q</kbd> <kbd>E</kbd> to rotate</li>
         <li>Scroll or <kbd>R</kbd> <kbd>F</kbd> to zoom</li>
         <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>, middle-drag or Inspect-drag to move</li>
@@ -265,6 +294,7 @@ export class UI {
     const b = e.target.closest('[data-act]');
     if (!b) return;
     const act = b.dataset.act, id = b.dataset.id;
+    if (act === 'upgrade' || act === 'upgrade-street') { this.a.upgrade(act === 'upgrade-street'); return; }
     if (act === 'run') { this.a.run(); this.renderOffice(); return; }
     if (act === 'withdraw') { this.a.withdraw(); this.renderOffice(); return; }
     if (act === 'rg-create') { this.a.regionCreate(); return; }

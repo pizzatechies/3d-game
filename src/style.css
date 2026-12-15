@@ -112,6 +112,23 @@ button:disabled { opacity: .4; cursor: default; }
 .rows dd { margin: 0; text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
 .rows dd.bad { color: var(--bad); }
 .rows .total { border-top: 1px solid var(--line); padding-top: 7px; }
+/* upgrades in the Inspect panel */
+.tiers { list-style: none; margin: 0 0 10px; padding: 0; display: flex; gap: 4px; }
+.tiers li { flex: 1; min-width: 0; padding: 6px 4px 5px; border-radius: 8px; background: var(--panel2); color: var(--muted);
+  font-size: 12px; font-weight: 800; line-height: 1.15; text-align: center; display: grid; place-items: center;
+  box-shadow: inset 0 -3px 0 var(--line); }
+.tiers li.have { color: var(--ink); box-shadow: inset 0 -3px 0 var(--good); }
+.tiers li.now { background: color-mix(in srgb, var(--good) 16%, var(--panel2)); }
+.upnext { margin: 0 0 2px; font-weight: 700; }
+.gains { margin-top: 10px; font-size: 14px; }
+.gains dd { font-weight: 700; color: var(--muted); }
+.gains dd b { color: var(--good); font-weight: 800; }
+.upbtns { flex-direction: column; position: sticky; bottom: -16px; margin: 4px 0 -16px; padding: 10px 0 16px;
+  background: var(--panel); box-shadow: 0 -10px 12px -8px var(--panel); }
+.upbtns .btn { flex: none; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.upbtns .btn svg { width: 18px; height: 18px; flex: none; }
+.btn:disabled { opacity: .5; cursor: default; filter: none; }
+.hint.bad { color: var(--bad); font-weight: 700; }
 .tax { display: flex; align-items: center; gap: 12px; }
 .tax input { flex: 1; accent-color: var(--accent); height: 32px; }
 .tax output { font: 600 22px/1 var(--display); width: 3.2em; text-align: right; }
@@ -406,6 +423,7 @@ button.stat:hover b { text-decoration: underline; text-decoration-thickness: 2px
   .menu { gap: 3px; }
   .menu #muteBtn { display: none; }
   #panel { top: 52px; bottom: 80px; max-height: none; width: 300px; padding: 14px 14px 12px; }
+  .upbtns { bottom: -12px; margin-bottom: -12px; padding-bottom: 12px; }
   #panel h3 { font-size: 20px; }
   #toasts { top: 52px; }
   .toast { padding: 7px 12px; }

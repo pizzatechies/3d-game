@@ -257,7 +257,7 @@ function plant(r) {
 }
 
 // ---------- services ----------
-function coalPlant() {
+function coalPlant(tier = 0) {
   const k = new Kit();
   k.box(1.92, 0.03, 1.92, 0, 0, 0, '#b9b4aa');
   k.box(1.1, 0.5, 0.6, -0.3, 0, 0.45, '#9c4a3a');
@@ -277,7 +277,31 @@ function coalPlant() {
   k.add(lathe, '#d3d0c9');
   k.cone(0.28, 0.2, 0.55, 0, 0.55, '#2c2c2e', 7);
   k.box(0.2, 0.14, 0.5, 0.15, 0, 0.55, '#3b3b3d');
-  return { geo: k.build(), smoke: [[-0.62, 2.1, -0.62], [0.45, 1.0, -0.3]] };
+  // smoke: [x, y, z, steam]; with scrubbers the chimneys give off steam
+  const clean = tier >= 2;
+  const smoke = [[-0.62, 2.1, -0.62, clean], [0.45, 1.0, -0.3, true]];
+  if (tier >= 1) {
+    // twin boilers: a second boiler house and chimney, and a pylon out
+    k.box(0.22, 0.45, 0.28, -0.27, 0, -0.55, '#8c8f94');
+    k.bands(0.22, 0.28, -0.27, -0.55, 0.2, 0.43, 0.15, '#6c7b88');
+    k.cyl(0.09, 0.12, 1.8, -0.25, 0, -0.85, '#efeae2', 10);
+    for (const y of [1.15, 1.45]) k.cyl(0.098, 0.098, 0.09, -0.25, y, -0.85, '#d24b3a', 10);
+    smoke.push([-0.25, 1.8, -0.85, clean]);
+    k.cyl(0.014, 0.028, 0.95, 0.85, 0, 0.85, STEEL, 4);
+    k.box(0.32, 0.02, 0.02, 0.85, 0.82, 0.85, STEEL);
+    k.box(0.24, 0.02, 0.02, 0.85, 0.68, 0.85, STEEL);
+  }
+  if (clean) {
+    // flue-gas scrubbers, piped to the chimneys
+    for (const [x, z] of [[0.1, -0.84], [-0.05, -0.62]]) {
+      k.cyl(0.095, 0.095, 0.5, x, 0, z, '#dfe3e6', 10);
+      k.cyl(0.1, 0.1, 0.06, x, 0.3, z, '#4fa66a', 10);
+      k.cone(0.095, 0.08, x, 0.5, z, '#c6cbd0', 10);
+    }
+    k.box(0.36, 0.05, 0.05, -0.08, 0.42, -0.84, STEEL);
+    k.box(0.05, 0.05, 0.3, -0.05, 0.42, -0.75, STEEL);
+  }
+  return { geo: k.build(), smoke };
 }
 
 function windTower() {
@@ -300,44 +324,99 @@ function windRotor() {
   return { geo: k.build() };
 }
 
-function park() {
+function park(tier = 0) {
   const k = new Kit();
   k.box(0.98, 0.025, 0.98, 0, 0, 0, '#8fd36a');
   k.box(0.98, 0.03, 0.12, 0, 0, 0, '#e8dcc0');
   k.box(0.12, 0.03, 0.98, 0, 0, 0, '#e8dcc0');
-  k.cyl(0.14, 0.15, 0.06, 0, 0.02, 0, '#d8d2c4', 12);
-  k.cyl(0.11, 0.11, 0.065, 0, 0.02, 0, '#58b6e8', 12);
-  k.cyl(0.02, 0.02, 0.12, 0, 0.02, 0, '#d8d2c4', 6);
-  for (const [x, z, s] of [[-0.3, -0.3, 0.14], [0.31, 0.28, 0.12], [0.3, -0.32, 0.1]]) {
+  if (tier >= 2) {
+    // a two-bowl fountain in a wide basin
+    k.cyl(0.21, 0.22, 0.06, 0, 0.02, 0, '#d8d2c4', 16);
+    k.cyl(0.18, 0.18, 0.065, 0, 0.02, 0, '#58b6e8', 16);
+    k.cyl(0.03, 0.045, 0.16, 0, 0.02, 0, '#d8d2c4', 8);
+    k.cyl(0.09, 0.06, 0.03, 0, 0.17, 0, '#d8d2c4', 12);
+    k.cyl(0.075, 0.075, 0.032, 0, 0.17, 0, '#7cc8ef', 12);
+    k.cyl(0.012, 0.02, 0.1, 0, 0.2, 0, '#c9ecfb', 6);
+  } else {
+    k.cyl(0.14, 0.15, 0.06, 0, 0.02, 0, '#d8d2c4', 12);
+    k.cyl(0.11, 0.11, 0.065, 0, 0.02, 0, '#58b6e8', 12);
+    k.cyl(0.02, 0.02, 0.12, 0, 0.02, 0, '#d8d2c4', 6);
+  }
+  const trees = [[-0.3, -0.3, 0.14], [0.31, 0.28, 0.12]];
+  if (tier < 2) trees.push([0.3, -0.32, 0.1]);
+  else trees.push([-0.42, -0.13, 0.08], [-0.13, -0.42, 0.08], [0.42, 0.13, 0.08]);
+  for (const [x, z, s] of trees) {
     k.cyl(0.022, 0.022, 0.1, x, 0, z, '#7a5536', 5);
     k.ball(s, x, 0.1 + s * 0.8, z, '#4f9a3c', 1);
   }
-  for (const [x, z, c] of [[-0.3, 0.27, '#ff7aa2'], [-0.22, 0.34, '#ffd34d'], [-0.36, 0.36, '#ffffff']]) {
-    k.box(0.07, 0.05, 0.07, x, 0.02, z, c);
+  if (tier >= 1) {
+    // playground: sandpit, swings and a slide
+    k.box(0.3, 0.032, 0.3, -0.28, 0, 0.28, '#e7d3a1');
+    for (const x of [-0.4, -0.2]) {
+      k.cbox(0.012, 0.2, 0.012, x, 0.12, 0.16, '#e2493b', 0.25);
+      k.cbox(0.012, 0.2, 0.012, x, 0.12, 0.24, '#e2493b', -0.25);
+    }
+    k.box(0.21, 0.014, 0.014, -0.3, 0.21, 0.2, '#e2493b');
+    for (const x of [-0.34, -0.26]) {
+      k.box(0.004, 0.13, 0.004, x, 0.08, 0.2, '#5d6570');
+      k.box(0.045, 0.008, 0.03, x, 0.075, 0.2, '#3b6fd1');
+    }
+    k.box(0.07, 0.12, 0.07, -0.38, 0.03, 0.38, '#3b6fd1');
+    k.cbox(0.06, 0.008, 0.2, -0.38, 0.09, 0.26, '#f2c14e', -0.55);
+  } else {
+    for (const [x, z, c] of [[-0.3, 0.27, '#ff7aa2'], [-0.22, 0.34, '#ffd34d'], [-0.36, 0.36, '#ffffff']]) {
+      k.box(0.07, 0.05, 0.07, x, 0.02, z, c);
+    }
+  }
+  if (tier >= 2) {
+    // bandstand
+    k.cyl(0.13, 0.14, 0.04, 0.3, 0.02, -0.3, '#efe9dc', 8);
+    for (let c = 0; c < 6; c++) {
+      const a = (c / 6) * Math.PI * 2;
+      k.cyl(0.008, 0.008, 0.13, 0.3 + Math.cos(a) * 0.1, 0.06, -0.3 + Math.sin(a) * 0.1, '#ffffff', 4);
+    }
+    k.cone(0.15, 0.09, 0.3, 0.19, -0.3, '#b5523b', 8);
+    for (const [x, z, c] of [[0.1, 0.42, '#ff7aa2'], [0.2, 0.42, '#ffd34d'], [-0.42, -0.42, '#ffffff'], [0.42, -0.08, '#ff7aa2']]) {
+      k.box(0.07, 0.05, 0.07, x, 0.02, z, c);
+    }
+    for (const [x, z] of [[0.09, 0.4], [-0.09, -0.4], [0.4, -0.09], [-0.4, 0.09]]) {
+      k.cyl(0.006, 0.008, 0.22, x, 0.02, z, '#5d6570', 5);
+      k.box(0.03, 0.03, 0.03, x, 0.24, z, LAMP);
+    }
   }
   k.box(0.16, 0.035, 0.05, 0.22, 0.04, 0.1, '#8b5a3c');
   return { geo: k.build() };
 }
 
-function school() {
+function school(tier = 0) {
   const k = new Kit();
+  const h = tier >= 1 ? 0.8 : 0.5; // a second storey
   k.box(1.94, 0.025, 1.94, 0, 0, 0, '#c9c5bd');
-  // sports field
+  // sports field, ringed by a running track on a campus
+  if (tier >= 2) k.box(1.02, 0.028, 0.94, 0.45, 0, -0.5, '#c8664a');
   k.box(0.9, 0.03, 0.82, 0.45, 0, -0.5, '#6fbf4f');
   k.box(0.02, 0.035, 0.7, 0.45, 0, -0.5, '#ffffff');
   k.box(0.78, 0.035, 0.02, 0.45, 0, -0.16, '#ffffff');
   k.box(0.78, 0.035, 0.02, 0.45, 0, -0.84, '#ffffff');
   // building
-  k.box(1.5, 0.5, 0.5, -0.12, 0, 0.5, '#c9634a');
-  k.bands(1.5, 0.5, -0.12, 0.5, 0.12, 0.48, 0.2, WIN, 0.01);
-  k.box(1.54, 0.04, 0.54, -0.12, 0.5, 0.5, '#e8e2d6');
-  k.box(0.5, 0.5, 0.8, -0.62, 0, -0.15, '#c9634a');
-  k.bands(0.5, 0.8, -0.62, -0.15, 0.12, 0.48, 0.2, WIN, 0.01);
-  k.box(0.54, 0.04, 0.84, -0.62, 0.5, -0.15, '#e8e2d6');
+  k.box(1.5, h, 0.5, -0.12, 0, 0.5, '#c9634a');
+  k.bands(1.5, 0.5, -0.12, 0.5, 0.12, h - 0.02, 0.2, WIN, 0.01);
+  k.box(1.54, 0.04, 0.54, -0.12, h, 0.5, '#e8e2d6');
+  k.box(0.5, h, 0.8, -0.62, 0, -0.15, '#c9634a');
+  k.bands(0.5, 0.8, -0.62, -0.15, 0.12, h - 0.02, 0.2, WIN, 0.01);
+  k.box(0.54, 0.04, 0.84, -0.62, h, -0.15, '#e8e2d6');
   k.box(0.3, 0.3, 0.04, -0.12, 0, 0.77, '#f2c14e');
   k.box(0.18, 0.2, 0.02, -0.12, 0, 0.795, DOOR);
-  k.cyl(0.012, 0.012, 0.8, 0.45, 0, 0.5, STEEL, 4);
-  k.box(0.16, 0.1, 0.01, 0.53, 0.66, 0.5, '#3b6fd1');
+  k.cyl(0.012, 0.012, h + 0.3, 0.45, 0, 0.5, STEEL, 4);
+  k.box(0.16, 0.1, 0.01, 0.53, h + 0.16, 0.5, '#3b6fd1');
+  if (tier >= 2) {
+    // solar panels on the roof
+    for (const x of [-0.7, -0.42, -0.14, 0.14]) {
+      k.cbox(0.24, 0.014, 0.3, x, h + 0.1, 0.5, '#2b3f63', -0.4);
+      k.cbox(0.02, 0.06, 0.02, x, h + 0.06, 0.6, STEEL);
+    }
+    k.cbox(0.3, 0.014, 0.24, -0.62, h + 0.1, -0.3, '#2b3f63', 0, 0, 0.4);
+  }
   // bus
   k.box(0.14, 0.12, 0.36, 0.75, 0, 0.45, '#f2b705');
   k.box(0.142, 0.04, 0.3, 0.75, 0.06, 0.46, '#2d3440');
@@ -389,9 +468,35 @@ function lamp() {
   return { geo: k.build() };
 }
 
-function capitol() {
+// A small tree in a pit on the kerb of an upgraded road.
+function streetTree() {
+  const k = new Kit();
+  k.box(0.1, 0.006, 0.1, 0, 0, 0, '#5b4636');
+  k.cyl(0.008, 0.011, 0.13, 0, 0, 0, '#6a4c36', 5);
+  k.with(SURF.FOLIAGE, () => {
+    k.blob(0.07, 0, 0.17, 0, '#4f8a3a', 0.95, 7);
+    k.blob(0.045, 0.03, 0.13, 0.025, '#5a9441', 0.9, 6);
+  });
+  return { geo: k.build() };
+}
+
+// The planted median down the middle of a boulevard, one tile long along z.
+function median() {
+  const k = new Kit();
+  k.box(0.1, 0.03, 1, 0, 0.02, 0, '#cfcac0');
+  k.with(SURF.LAWN, () => k.box(0.075, 0.035, 0.985, 0, 0.02, 0, '#6fae4f'));
+  k.with(SURF.FOLIAGE, () => {
+    for (const z of [-0.32, 0.32]) k.box(0.05, 0.035, 0.26, 0, 0.05, z, '#3f7a35');
+    k.blob(0.06, 0, 0.2, 0, '#4d8139', 0.95, 7);
+  });
+  k.cyl(0.007, 0.01, 0.13, 0, 0.05, 0, '#6a4c36', 5);
+  return { geo: k.build() };
+}
+
+function capitol(tier = 0) {
   const k = new Kit();
   const stone = '#efe9dc', trim = '#d9d0bd';
+  const gold = tier >= 2 ? '#e3b341' : null;
   k.box(2.9, 0.04, 2.9, 0, 0, 0, '#cfc8b8');
   k.box(2.2, 0.08, 1.5, 0, 0.04, 0.1, trim);
   k.box(2.0, 0.42, 1.2, 0, 0.12, 0.1, stone);
@@ -407,15 +512,33 @@ function capitol() {
     const a = (c / 12) * Math.PI * 2;
     k.cyl(0.02, 0.02, 0.28, Math.cos(a) * 0.45, 0.6, 0.05 + Math.sin(a) * 0.45, '#ffffff', 6);
   }
-  k.cyl(0.47, 0.47, 0.04, 0, 0.88, 0.05, trim, 16);
+  k.cyl(0.47, 0.47, 0.04, 0, 0.88, 0.05, gold || trim, 16);
   const dome = new THREE.SphereGeometry(0.4, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2);
   dome.translate(0, 0.92, 0.05);
-  k.add(dome, '#f4f1ea');
-  k.cyl(0.06, 0.08, 0.2, 0, 1.3, 0.05, stone, 8);
+  k.add(dome, gold || '#f4f1ea');
+  k.cyl(0.06, 0.08, 0.2, 0, 1.3, 0.05, gold || stone, 8);
   k.cyl(0.006, 0.006, 0.3, 0, 1.5, 0.05, '#8a8f96', 4);
   k.box(0.14, 0.08, 0.005, 0.07, 1.7, 0.05, '#3b6fd1');
   // lawn, path, lamps
-  k.box(0.3, 0.045, 0.9, 0, 0, 1.0, '#e8dcc0');
+  if (tier >= 1) {
+    // a paved square with flags and two fountains
+    k.box(1.7, 0.05, 0.62, 0, 0, 1.12, '#e6dfcf');
+    for (const x of [-0.6, 0.6]) {
+      k.cyl(0.17, 0.18, 0.08, x, 0.05, 1.12, '#d8d2c4', 14);
+      k.cyl(0.145, 0.145, 0.085, x, 0.05, 1.12, '#58b6e8', 14);
+      k.cyl(0.015, 0.02, 0.14, x, 0.05, 1.12, '#c9ecfb', 6);
+    }
+    for (const [x, c] of [[-0.22, '#3b6fd1'], [0, '#ffffff'], [0.22, '#e2493b']]) {
+      k.cyl(0.007, 0.007, 0.62, x, 0.05, 1.36, '#8a8f96', 4);
+      k.box(0.13, 0.08, 0.006, x + 0.068, 0.57, 1.36, c);
+    }
+    if (tier >= 2) {
+      // a statue on a plinth in front of the steps
+      k.box(0.12, 0.12, 0.12, 0, 0.05, 0.96, '#d9d0bd');
+      k.cyl(0.03, 0.035, 0.14, 0, 0.17, 0.96, '#b48a3c', 6);
+      k.ball(0.03, 0, 0.34, 0.96, '#b48a3c', 0);
+    }
+  } else k.box(0.3, 0.045, 0.9, 0, 0, 1.0, '#e8dcc0');
   for (const x of [-1.2, 1.2]) for (const z of [-1.1, 1.1]) {
     k.cyl(0.025, 0.025, 0.1, x, 0, z, '#7a5536', 5);
     k.ball(0.14, x, 0.2, z, '#4f9a3c', 1);
@@ -465,6 +588,15 @@ export function createModels() {
   models.windRotor = windRotor();
   models.park = park();
   models.school = school();
+  // upgraded services: "coal+1", "park+2"... (wind turbines just grow)
+  for (let t = 1; t <= 2; t++) {
+    models[`coal+${t}`] = coalPlant(t);
+    models[`park+${t}`] = park(t);
+    models[`school+${t}`] = school(t);
+    models[`capitol+${t}`] = capitol(t);
+  }
+  models.streetTree = streetTree();
+  models.median = median();
   for (let v = 1; v <= 3; v++) models[`tree${v}`] = trees(v);
   models.car = car();
   models.puff = puff();
