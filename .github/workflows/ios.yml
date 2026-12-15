@@ -24,6 +24,11 @@ on:
         description: Upload to TestFlight (needs an App Store profile and the App Store Connect key secrets)
         type: boolean
         default: false
+      runner:
+        description: Mac to build on (try another when GitHub has no free Apple-chip Macs)
+        type: choice
+        default: macos-15
+        options: [macos-15, macos-15-intel, macos-14, macos-26]
   push:
     paths:
       - ios/**
@@ -41,7 +46,7 @@ permissions:
 
 jobs:
   ipa:
-    runs-on: macos-15
+    runs-on: ${{ inputs.runner || 'macos-15' }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
